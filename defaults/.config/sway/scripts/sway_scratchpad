@@ -84,7 +84,7 @@ case "$APP" in
 "tasks")
   TITLE="tasks-org"
   CLASS="MainKt"
-  CMD="$HOME/.local/bin/tasks-org"
+  CMD="$HOME/.local/bin/tasks-org-linux-x86_64.AppImage"
   RESIZE="resize set 90ppt 75ppt"
   POSITION="move position center"
   ;;
