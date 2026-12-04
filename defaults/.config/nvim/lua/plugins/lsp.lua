@@ -209,20 +209,10 @@ function M.setup_lsp_attach()
 
       -- code lens
       if
-        vim.fn.has('nvim-0.10') > 0
-        and do_buffer_clients_support_method(au.buf, 'textDocument/codeLens')
+        do_buffer_clients_support_method(au.buf, 'textDocument/codeLens')
+        and vim.lsp.codelens.enable
       then
-        vim.api.nvim_create_autocmd(
-          { 'BufEnter', 'CursorHold', 'InsertLeave' },
-          {
-            callback = function(nested_au)
-              vim.lsp.codelens.refresh({ bufnr = nested_au.buf })
-            end,
-            buffer = au.buf,
-            desc = 'Refresh codelens for the current buffer',
-            group = lh,
-          }
-        )
+        vim.lsp.codelens.enable(true, { bufnr = au.buf })
       end
 
       -- document highlight
