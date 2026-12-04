@@ -176,6 +176,14 @@ M.setup = function()
     group = id,
     desc = 'Set winbar',
     callback = function()
+      local win = api.nvim_get_current_win()
+      if
+        vim.bo.buftype ~= ''
+        or api.nvim_win_get_config(win).relative ~= ''
+        or api.nvim_win_get_height(win) <= 1
+      then
+        return
+      end
       local bufname = vim.api.nvim_buf_get_name(0) -- Get the name of the current buffer
       local bufname_no_path = vim.fn.fnamemodify(bufname, ':t') -- Strips the path, keeping just the file name
       vim.wo.winbar = bufname_no_path -- Set the winbar
