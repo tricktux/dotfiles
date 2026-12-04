@@ -177,7 +177,8 @@ function M.setup_lsp_attach()
 
       -- folds
       if
-        vim.fn.has('nvim-0.10') > 0
+        not vim.wo.diff
+        and vim.fn.has('nvim-0.10') > 0
         and do_buffer_clients_support_method(
           au.buf,
           'textDocument/foldingRange'
