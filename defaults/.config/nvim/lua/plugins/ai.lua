@@ -263,18 +263,10 @@ return {
         prompt_library = prompt_library,
         adapters = {
           acp = {
-            -- Dependency:
-            --  1. https://github.com/zed-industries/codex-acp/releases
-            --  2. Install actual codex and authenticate
-            -- This below is not necessary but serves as reminder
+            -- Install @agentclientprotocol/codex-acp and sign in with codex login.
             codex = function()
               return require('codecompanion.adapters').extend('codex', {
-                defaults = {
-                  auth_method = 'openai-api-key', -- "openai-api-key"|"codex-api-key"|"chatgpt"
-                },
-                env = {
-                  OPENAI_API_KEY = os.getenv('OPENAI_API_KEY'),
-                },
+                defaults = { auth_method = 'chat-gpt' },
               })
             end,
           },
