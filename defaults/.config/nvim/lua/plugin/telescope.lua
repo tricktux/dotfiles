@@ -115,6 +115,22 @@ function M.file_fuzzer(path)
 
   opts['attach_mappings'] = function(_, map)
     map('i', '<c-y>', M.find_files_yank)
+    if vim.ui.open then
+      map({ 'i', 'n' }, '<C-o>', function(prompt_bufnr)
+        local entry = require('telescope.actions.state').get_selected_entry()
+        if not entry or not entry.path then
+          return
+        end
+
+        local _, err = vim.ui.open(entry.path)
+        if err then
+          vim.notify(err, vim.log.levels.ERROR)
+          return
+        end
+
+        require('telescope.actions').close(prompt_bufnr)
+      end, { desc = 'Open in default app' })
+    end
     -- needs to return true if you want to map default_mappings and
     -- false if not
     return true
