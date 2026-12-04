@@ -114,7 +114,22 @@ function M:setup()
     vim.opt.shortmess:append('C')
   end
 
-  vim.opt.diffopt:append('linematch:40')
+  local diffopt = {
+    'internal',
+    'filler',
+    'closeoff',
+    'vertical',
+    'algorithm:histogram',
+    'context:999999',
+    'foldcolumn:0',
+  }
+  if vim.fn.has('nvim-0.9') == 1 then
+    vim.list_extend(diffopt, { 'indent-heuristic', 'linematch:40' })
+  end
+  if vim.fn.has('nvim-0.12') == 1 then
+    table.insert(diffopt, 'inline:word')
+  end
+  vim.opt.diffopt = diffopt
 
   -- fold
   vim.o.foldtext = ''

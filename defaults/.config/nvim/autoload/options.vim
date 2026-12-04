@@ -18,7 +18,6 @@ function! s:vim8_options() abort
   set wildmode+=lastused
   set wildoptions+=fuzzy,pum
   set tagcase=followscs
-  set diffopt+=algorithm:patience,linematch:40
 endfunction
 
 function! s:vim74_options() abort
@@ -250,7 +249,12 @@ function! options#Set() abort
   augroup END
 
   " Diff options
-  set diffopt=vertical
+  if has('diff')
+    set diffopt+=vertical,context:999999,foldcolumn:0
+    if !has('nvim') && v:version >= 704 && v:version < 900 && has('patch-8.1.0360')
+      set diffopt+=internal,algorithm:histogram,indent-heuristic
+    endif
+  endif
 
   augroup BuffTypes
     autocmd!
