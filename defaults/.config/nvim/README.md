@@ -5,6 +5,16 @@
 <a href="https://dotfyle.com/tricktux/dotfiles-defaults-config-nvim"><img src="https://dotfyle.com/tricktux/dotfiles-defaults-config-nvim/badges/plugin-manager?style=flat" /></a>
 
 
+## Vim and Neovim settings
+
+These dotfiles support both legacy Vim, including the versions found on CentOS 6 and CentOS 7, and modern Neovim. The two editors share a Vimscript core. Neovim loads its Lua configuration on top of that core.
+
+- Put editor defaults in the shared Vimscript whenever legacy Vim supports them. [`autoload/options.vim`](autoload/options.vim) holds options, [`autoload/mappings.vim`](autoload/mappings.vim) holds mappings, and [`autoload/commands.vim`](autoload/commands.vim) holds commands. Define shared behavior once so both editors inherit it.
+- Put Neovim-specific behavior in Lua. Use [`lua/options.lua`](lua/options.lua) for Neovim options and [`lua/plugins/`](lua/plugins/) for features such as Tree-sitter, LSP, and plugin configuration.
+- Preserve the compatibility checks. Vim options can depend on an individual patch or a compiled feature. Guard those settings with the relevant version, patch, or feature check. Guard newer Neovim options and APIs with the appropriate Neovim version or capability check. Keep the shared Vimscript syntax compatible with legacy Vim, including inside guarded branches.
+
+Both [`vimrc`](vimrc) and [`init.lua`](init.lua) call the shared setup functions. When changing a setting, check the shared setup first, then look for a Neovim override in Lua.
+
 ## Install Instructions
 
 > Install requires Neovim 0.9+. Always review the code before installing a configuration.
