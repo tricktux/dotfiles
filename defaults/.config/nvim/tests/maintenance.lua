@@ -1,0 +1,93 @@
+-- Run from the config root with nvim --clean -l tests/maintenance.lua.
+local api, fn = vim.api, vim.fn
+vim.opt.rtp:prepend(fn.getcwd())
+local tmp = fn.tempname()
+fn.mkdir(tmp, 'p')
+vim.g.sessions_path = tmp
+vim.o.hidden = true
+vim.o.swapfile = false
+
+local function sessions()
+  local path = vim.fs.joinpath(tmp, 'test session.vim')
+  fn.writefile({ 'let g:did_load_session = 1' }, path)
+  local buf = api.nvim_get_current_buf()
+  api.nvim_buf_set_lines(buf, 0, -1, false, { 'unsaved' })
+  vim.cmd.enew()
+  local ok, err = pcall(fn['sessions#LoadFile'], path)
+  assert(not ok and err:find('Unsaved changes'), tostring(err))
+  assert(vim.bo[buf].modified and not vim.g.did_load_session)
+  vim.bo[buf].modified = false
+  fn['sessions#LoadFile'](path)
+  assert(vim.g.did_load_session == 1)
+end
+
+local function tasks()
+  local dir = vim.fs.joinpath(tmp, 'notes')
+  fn.mkdir(dir)
+  vim.cmd.edit(vim.fs.joinpath(dir, os.date('%Y-%m-%d.md')))
+  local note = vim.fs.joinpath(dir, 'old.md')
+  local backlog = vim.fs.joinpath(dir, 'backlog.md')
+  fn.writefile({ '- [ ] One', '  - [ ] Two' }, note)
+  fn.writefile({ '# Task Backlog', '## old', 'previous', '## more', 'ok' }, backlog)
+  local collect = require('plugin.obsidian-tasks').collect_tasks
+  local notify, rename = vim.notify, vim.uv.fs_rename
+  local message
+  vim.notify = function(msg)
+    message = msg
+  end
+  vim.uv.fs_rename = function()
+    return nil, 'simulated rename failure'
+  end
+  collect()
+  vim.uv.fs_rename = rename
+  assert(message:find('simulated rename failure'), message)
+  assert(fn.readfile(note)[1] == '- [ ] One')
+  assert(fn.readfile(backlog)[5] == 'ok')
+  collect()
+  assert(message:find('Collected 2'), message)
+  assert(fn.readfile(note)[1] == '- [>] One')
+  assert(fn.readfile(backlog)[5] == '- [ ] One')
+  assert(fn.readfile(backlog)[7] == '## more')
+  collect()
+  assert(message:find('Collected 0'), message)
+  vim.notify = notify
+end
+
+local function runner()
+  if fn.executable('bash') == 0 then
+    return
+  end
+  local path = vim.fs.joinpath(tmp, 'hello world.sh')
+  fn.writefile({ 'echo done' }, path)
+  vim.cmd.edit(path)
+  vim.bo.filetype = 'sh'
+  local buf = api.nvim_get_current_buf()
+  api.nvim_buf_set_lines(buf, 0, -1, false, { 'echo changed' })
+  require('utils.runner').runner.run({ float = false })
+  assert(vim.bo.buftype == 'terminal' and api.nvim_get_current_buf() ~= buf)
+  assert(vim.bo[buf].buflisted and vim.bo[buf].modified)
+  assert(api.nvim_buf_get_lines(buf, 0, 1, false)[1] == 'echo changed')
+  assert(fn.jobwait({ vim.b.terminal_job_id }, 3000)[1] == 0)
+end
+
+local function options()
+  local toggle = require('mappings').toggle.mappings
+  vim.diagnostic.enable(true)
+  toggle.d[1]()
+  assert(not vim.diagnostic.is_enabled())
+  toggle.d[1]()
+  assert(vim.diagnostic.is_enabled())
+  vim.diagnostic.config({ virtual_text = false })
+  toggle.V[1]()
+  assert(vim.diagnostic.config().virtual_text)
+  local width = vim.go.textwidth
+  vim.g.advanced_plugins = 0
+  require('options').set_text_settings()
+  assert(vim.go.textwidth == width and vim.bo.textwidth == 0)
+end
+
+sessions()
+tasks()
+options()
+runner()
+print('Maintenance checks passed')
