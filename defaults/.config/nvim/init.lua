@@ -67,7 +67,6 @@ local function firenvim()
 end
 
 local function init_os()
-  local log = require('utils.log')
 
   if vim.fn.has('unix') > 0 then
     _config_unix()
@@ -91,14 +90,16 @@ local pomo_cfg = {
 
 local function main()
   vim.loader.enable()
-  local log = require('utils.log')
-  log.info('--- Start Neovim Run ---')
   set_globals()
 
   init_os()
   -- Initialize guis specific config vars here
   firenvim()
-  require('utils.utils').setup()
+  local utils = require('utils.utils')
+  if utils.log then
+    utils.log.info('Starting Neovim')
+  end
+  utils.setup()
   -- setup wiki early so that path is available
   local w = require('plugin.wiki')
   w:setup()

@@ -1,4 +1,3 @@
-local log = require('utils.log')
 local fmt = string.format
 local vks = vim.keymap.set
 local utl = require('utils.utils')
@@ -78,15 +77,9 @@ function M.keymaps_set(mappings, mode, opts, prefix)
         o.remap = true
       end
     end
-    log.trace(
-      fmt(
-        "mapping: m = '%s', lhs = '%s', rhs = '%s', o = '%s'",
-        vim.inspect(m),
-        lhs,
-        v[1],
-        vim.inspect(o)
-      )
-    )
+    if utl.log then
+      utl.log.trace('Mapping', m, lhs, o.desc)
+    end
     vks(m, lhs, v[1], o)
   end
 end

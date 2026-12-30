@@ -8,7 +8,6 @@ vim.b.did_cpp_ftplugin = 1
 local fmt = string.format
 local fn = vim.fn
 local vks = vim.keymap.set
-local log = require('utils.log')
 local u = require('utils.utils')
 
 local function repl()
@@ -27,7 +26,6 @@ local function repl()
   local filename = fn.shellescape(fn.expand('%:p'))
   local exe = fn.shellescape(exec_out)
   local cmd = fmt('%s %s -g -O3 -o %s && %s', comp, filename, exe, exe)
-  log.info(fmt('repl.cpp.cmd = %s', cmd))
   u.term.exec(cmd)
 end
 

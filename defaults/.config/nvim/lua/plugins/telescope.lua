@@ -2,7 +2,6 @@ local tl = require('plugin.telescope')
 local utl = require('utils.utils')
 local vks = vim.keymap.set
 local map = require('mappings')
-local log = require('utils.log')
 
 local M = {}
 M.leader_key = 'j'
@@ -254,7 +253,6 @@ function M:setup()
 
   ts.setup(config)
   self:set_mappings()
-  log.info('[telescope]: called set_mappings')
 end
 
 local set_telescope_colors = function()

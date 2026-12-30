@@ -1,4 +1,3 @@
-local log = require('utils.log')
 local map = require('mappings')
 
 local M = {}
@@ -120,7 +119,6 @@ function M:setup()
   wk.add(lleader)
   wk.add(lbracket)
   wk.add(rbracket)
-  log.info('setup of which key complete')
 end
 
 return {

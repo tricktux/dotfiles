@@ -1,5 +1,4 @@
 local utl = require('utils.utils')
-local log = require('utils.log')
 local vks = vim.keymap.set
 local map = require('mappings')
 

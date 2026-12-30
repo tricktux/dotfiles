@@ -1,4 +1,3 @@
-local log = require('utils.log')
 local utl = require('utils.utils')
 local map = require('mappings')
 
@@ -256,7 +255,6 @@ local function setup()
   if vim.fn.executable('vale') > 0 then
     -- Initially run 'vale sync' to download style paths
     -- Check config with 'vale ls-config'
-    log.info('NullLs setting up vale...')
     table.insert(
       sources,
       null.builtins.diagnostics.vale.with({
@@ -273,15 +271,12 @@ local function setup()
     )
   end
   if vim.fn.executable('trivy') > 0 then
-    log.info('NullLs setting up trivy...')
     table.insert(sources, null.builtins.diagnostics.trivy)
   end
   if vim.fn.executable('nixpkgs-fmt') > 0 then
-    log.info('NullLs setting up nixpkgs-fmt...')
     table.insert(sources, null.builtins.formatting.nixpkgs_fmt)
   end
   if vim.fn.executable('markdownlint') > 0 then
-    log.info('NullLs setting up markdownlint...')
     table.insert(
       sources,
       null.builtins.formatting.markdownlint.with({
@@ -296,11 +291,9 @@ local function setup()
     )
   end
   if vim.fn.executable('write-good') > 0 then
-    log.info('NullLs setting up write-good...')
     table.insert(sources, null.builtins.diagnostics.write_good)
   end
   if vim.fn.executable('proselint') > 0 then
-    log.info('NullLs setting up proselint...')
     table.insert(
       sources,
       null.builtins.diagnostics.proselint.with({
@@ -309,34 +302,26 @@ local function setup()
     )
   end
   if vim.fn.executable('prettierd') > 0 then
-    log.info('NullLs setting up prettierd...')
     table.insert(sources, null.builtins.formatting.prettierd)
   elseif vim.fn.executable('prettier') > 0 then
-    log.info('NullLs setting up prettier...')
     table.insert(sources, null.builtins.formatting.prettier)
   end
   if vim.fn.executable('codespell') > 0 then
-    log.info('NullLs setting up codespell...')
     table.insert(sources, null.builtins.diagnostics.codespell)
   end
   if vim.fn.executable('mypy') > 0 then
-    log.info('NullLs setting up mypy...')
     table.insert(sources, null.builtins.diagnostics.mypy)
   end
   if vim.fn.executable('isort') > 0 then
-    log.info('NullLs setting up isort...')
     table.insert(sources, null.builtins.formatting.isort)
   end
   if vim.fn.executable('black') > 0 then
-    log.info('NullLs setting up black...')
     table.insert(sources, null.builtins.formatting.black)
   end
   if vim.fn.executable('pylint') > 0 then
-    log.info('NullLs setting up pylint...')
     table.insert(sources, null.builtins.diagnostics.pylint)
   end
   if vim.fn.executable('stylua') > 0 then
-    log.info('NullLs setting up stylua...')
     table.insert(
       sources,
       null.builtins.formatting.stylua.with({
@@ -347,27 +332,21 @@ local function setup()
     )
   end
   if vim.fn.executable('shfmt') > 0 then
-    log.info('NullLs setting up shfmt...')
     table.insert(sources, null.builtins.formatting.shfmt)
   end
   if vim.fn.executable('cmake-lint') > 0 then
-    log.info('NullLs setting up cmake-lint...')
     table.insert(sources, null.builtins.diagnostics.cmake_lint)
   end
   if vim.fn.executable('gersemi') > 0 then
-    log.info('NullLs setting up gersemi...')
     table.insert(sources, null.builtins.formatting.gersemi)
   end
   if vim.fn.executable('cmake-check') > 0 then
-    log.info('NullLs setting up cmake-check...')
     table.insert(sources, null.builtins.formatting.cmake_check)
   end
   if vim.fn.executable('cmake-format') > 0 then
-    log.info('NullLs setting up cmake-format...')
     table.insert(sources, null.builtins.formatting.cmake_format)
   end
   if vim.fn.executable('clang-format') > 0 then
-    log.info('NullLs setting up clang-format...')
     table.insert(
       sources,
       null.builtins.formatting.clang_format.with({
@@ -376,11 +355,9 @@ local function setup()
     )
   end
   if vim.fn.executable('statix') > 0 then
-    log.info('NullLs setting up statix...')
     table.insert(sources, null.builtins.diagnostics.statix)
   end
   if vim.fn.executable('cppcheck') > 0 then
-    log.info('NullLs setting up cppcheck...')
     -- table.insert(sources, null.builtins.diagnostics.cppcheck)
     table.insert(
       sources,
@@ -390,9 +367,11 @@ local function setup()
     )
   end
 
+  if utl.log then
+    utl.log.debug('Configured none-ls sources', #sources)
+  end
   null.setup({
-    -- Set to "trace" for really big logs
-    debug = true,
+    debug = false,
     -- Attach only if current buf has certain lines
     -- TODO: Re-using treesitter's function. It smells funny. Fix it
     should_attach = function()

@@ -1,7 +1,6 @@
 local utl = require('utils.utils')
 local map = require('mappings')
 -- local line = require("plugins.lualine")
-local log = require('utils.log')
 
 local M = {}
 
@@ -83,7 +82,6 @@ function M.setup()
     on_attach = on_attach,
   })
 
-  log.info('ins_left(): gitsigns')
   -- line:ins_left({ status_line, color = { gui = "bold" } })
 end
 

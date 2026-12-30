@@ -1,4 +1,3 @@
-local log = require('utils.log')
 local fs = require('utils.filesystem')
 local luv = vim.uv
 local api = vim.api
@@ -6,6 +5,9 @@ local fmt = string.format
 local fn = vim.fn
 
 local M = {}
+
+-- vim.log.new is available on newer builds. 0.12 has only vim.log.levels.
+M.log = vim.log.new and vim.log.new({ name = 'nvim-config' })
 
 M.icons = {
   diagnostics = {
@@ -441,16 +443,6 @@ function M.open_win_centered(width, height)
     border = 'rounded',
   }
 
-  log.trace(
-    'row = ',
-    row,
-    'col = ',
-    col,
-    'width = ',
-    mwidth,
-    'height = ',
-    mheight
-  )
   return {
     bufnr = buf,
     winnr = api.nvim_open_win(buf, true, opts),
@@ -632,7 +624,6 @@ M.term.exec = function(cmd)
     lcmd = M.table.string_to_table(cmd)
   end
   vim.validate('lcmd', lcmd, 'table')
-  log.info(fmt('term.exec.cmd = %s', vim.inspect(cmd)))
 
   if M.term.send_cmd(cmd) then
     return
@@ -647,7 +638,6 @@ M.term.exec = function(cmd)
       table.insert(f, c)
     end
     table.insert(f, '\x0d')
-    log.info(fmt('term.exec.kitty = %s', vim.inspect(f)))
     vim.system(f, { detach = true })
     return
   end
@@ -659,7 +649,6 @@ M.term.exec = function(cmd)
       table.insert(f, c)
     end
     table.insert(f, 'Enter')
-    log.info(fmt('term.exec.tmux = %s', vim.inspect(f)))
     vim.system(f, { detach = true })
     return
   end
@@ -675,7 +664,6 @@ M.term.exec = function(cmd)
     return
   end
 
-  log.info(fmt('term.exec.cmd = %s', cmd))
   M.term.new_vsplit()
   M.term.send_cmd(cmd)
 end

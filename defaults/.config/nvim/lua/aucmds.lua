@@ -1,4 +1,3 @@
-local log = require('utils.log')
 local api = vim.api
 local opt = require('options')
 
@@ -45,7 +44,6 @@ M.setup = function()
   id = api.nvim_create_augroup('Terminal', { clear = true })
   api.nvim_create_autocmd('TermOpen', {
     callback = function()
-      log.info('terminal autocmd called')
       vim.opt_local.wrap = false
       vim.opt_local.spell = false
       vim.opt_local.number = false
@@ -63,7 +61,6 @@ M.setup = function()
   id = api.nvim_create_augroup('FiletypesLua', { clear = true })
   api.nvim_create_autocmd('FileType', {
     callback = function()
-      log.info('orgagenda autocmd called')
       vim.opt_local.cursorline = true
     end,
     pattern = { 'qf', 'csv' },
@@ -72,7 +69,6 @@ M.setup = function()
   })
   api.nvim_create_autocmd('FileType', {
     callback = function()
-      log.info('markdown autocmd called')
       opt.set_text_settings()
       vim.cmd([[
         vnoremap <buffer> <localleader>Q :s/^/> /<CR>:noh<CR>``
@@ -85,7 +81,6 @@ M.setup = function()
   })
   api.nvim_create_autocmd('FileType', {
     callback = function()
-      log.info('tex autocmd called')
       opt.set_text_settings()
       vim.opt.formatoptions:remove('tc')
     end,
@@ -123,7 +118,6 @@ M.setup = function()
   })
   api.nvim_create_autocmd('FileType', {
     callback = function()
-      log.info('mail autocmd called')
       vim.opt.textwidth = 72
     end,
     pattern = 'mail',
@@ -132,7 +126,6 @@ M.setup = function()
   })
   api.nvim_create_autocmd('FileType', {
     callback = function()
-      log.info('json autocmd called')
       vim.opt.tabstop = 2
       vim.opt.shiftwidth = 2
     end,
@@ -142,7 +135,6 @@ M.setup = function()
   })
   api.nvim_create_autocmd('FileType', {
     callback = function()
-      log.info('c autocmd called')
       local tab = vim.fn.has('unix') > 0 and 2 or 4
       vim.opt.tabstop = tab
       vim.opt.shiftwidth = tab

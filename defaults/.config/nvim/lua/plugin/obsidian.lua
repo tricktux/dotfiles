@@ -1,5 +1,4 @@
 local utl = require('utils.utils')
-local log = require('utils.log')
 
 local M = {}
 

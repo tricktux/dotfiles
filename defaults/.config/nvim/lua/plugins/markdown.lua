@@ -1,7 +1,6 @@
 local fs = require('utils.utils').fs
 local w = require('plugin.wiki')
 local utl = require('utils.utils')
-local log = require('utils.log')
 
 local M = {}
 
