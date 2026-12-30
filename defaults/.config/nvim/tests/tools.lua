@@ -16,6 +16,35 @@ end
 local tmp = fn.tempname()
 fn.mkdir(tmp, 'p')
 vim.cmd.cd(tmp)
+if fn.exists(':bcd') == 2 then
+  local function cwd()
+    return vim.fs.normalize(fn.getcwd())
+  end
+  local base = cwd()
+  fn.writefile({ 'outside the project' }, 'outside.md')
+  local root = base .. '/test # project'
+  fn.mkdir(root .. '/.git', 'p')
+  fn.mkdir(root .. '/src/sub', 'p')
+  vim.cmd.edit({ args = { root .. '/src/sub/source.lua' }, magic = { file = false } })
+  local source = api.nvim_get_current_buf()
+  keys(' cd')
+  assert(cwd() == root .. '/src/sub')
+  keys(' cu')
+  assert(cwd() == root .. '/src')
+  keys(' cr')
+  assert(cwd() == root)
+  vim.cmd.enew()
+  assert(cwd() == base)
+  api.nvim_set_current_buf(source)
+  keys(' cc')
+  assert(cwd() == root)
+  keys(' c-')
+  assert(cwd() == root .. '/src')
+  keys(' c!')
+  assert(cwd() == base)
+  keys(' cd')
+end
+local expected = vim.fs.joinpath(fn.getcwd(), '.hidden file.md')
 fn.writefile({ 'first', 'second' }, '.hidden file.md')
 require('telescope').setup({
   pickers = { find_files = require('plugin.telescope').file_options() },
@@ -23,8 +52,9 @@ require('telescope').setup({
 keys('<C-p>')
 local state = require('telescope.actions.state')
 assert(vim.wait(3000, function() return state.get_selected_entry() ~= nil end))
+assert(state.get_current_picker(api.nvim_get_current_buf()).manager:num_results() == 1)
 require('telescope.actions').select_default(api.nvim_get_current_buf())
-assert(fn.expand('%:t') == '.hidden file.md')
+assert(vim.fs.normalize(api.nvim_buf_get_name(0)) == vim.fs.normalize(expected))
 vim.bo.filetype = 'markdown'
 
 -- Exercise Telescope's actual URI check and cwd normalization on every OS.

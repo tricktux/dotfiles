@@ -393,6 +393,22 @@ local function misc_mappings()
   vks({ 'n', 'x' }, '<s-x>', '<c-x>')
 end
 
+local has_bcd = fn.exists(':bcd') == 2
+
+local function directory_mappings()
+  if not has_bcd then
+    return -- Keep the shared Vim mappings and window-local Git root.
+  end
+
+  M.keymaps_set({
+    cd = { '<Cmd>bcd %:p:h<Bar>pwd<CR>', 'Buffer directory: file folder' },
+    cu = { '<Cmd>bcd ..<Bar>pwd<CR>', 'Buffer directory: parent' },
+    cc = { '<Cmd>pwd<CR>', 'Show current directory' },
+    ['c-'] = { '<Cmd>bcd -<Bar>pwd<CR>', 'Previous buffer directory' },
+    ['c!'] = { '<Cmd>bcd!<Bar>pwd<CR>', 'Clear buffer directory' },
+  }, 'n', nil, '<leader>')
+end
+
 M.plug = {}
 M.plug.mappings = {
   ['<leader>tf'] = { '<plug>focus_toggle', 'focus_toggle' },
@@ -400,14 +416,16 @@ M.plug.mappings = {
   ['<leader>G'] = { '<plug>search_internet', 'search_internet', { 'x', 'n' } },
   ['<localleader>k'] = { '<plug>make_project', 'make_project' },
   ['<localleader>p'] = { '<plug>preview', 'preview' },
-  ['<leader>cr'] = { '<plug>cd_root', 'cd_root' },
+  ['<leader>cr'] = { '<plug>cd_root', 'Change to Git root' },
   ['<plug>cd_root'] = {
     function()
       local g = vim.fs.root(0, '.git')
       if g == nil then
         return
       end
-      vim.cmd.lcd(g)
+      local change_dir = has_bcd and vim.cmd.bcd or vim.cmd.lcd
+      change_dir({ args = { g }, magic = { file = false } })
+      vim.cmd.pwd()
     end,
     'cd_git_root',
   },
@@ -504,6 +522,7 @@ function M:setup()
     unix_os_mappings()
   end
   misc_mappings()
+  directory_mappings()
   self:keymaps_sets(self.builtin_terminal)
   self:keymaps_sets(self.braces)
   self:window_movement_setup()
@@ -514,7 +533,8 @@ function M:setup()
   self:keymaps_sets(self.vcs)
 
   vks('n', '<plug>current_folder_file_browser', function()
-    require('telescope.builtin').find_files()
+    -- The Telescope prompt buffer doesn't inherit :bcd.
+    require('telescope.builtin').find_files({ cwd = fn.getcwd() })
   end, { desc = 'Find files in current directory' })
 
   vim.keymap.set('n', '<leader>R', function()
