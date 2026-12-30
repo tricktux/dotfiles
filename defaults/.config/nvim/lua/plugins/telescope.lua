@@ -72,7 +72,11 @@ local function telescope_sessions()
           actions.close(prompt_bufnr)
           local selection = action_state.get_selected_entry()
           if selection then
-            vim.cmd('source ' .. vim.fn.fnameescape(selection.value))
+            local ok, err = pcall(vim.fn['sessions#LoadFile'], selection.value)
+            if not ok then
+              vim.notify(err, vim.log.levels.ERROR)
+              return
+            end
             vim.notify(
               'Loaded session: ' .. vim.fn.fnamemodify(selection.value, ':t:r')
             )
