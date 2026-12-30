@@ -279,7 +279,8 @@ local p = {
       -- registers the telescope extension
       require('telescope').load_extension('scope')
       vim.keymap.set('n', '<leader>k', function()
-        require('telescope').extensions.scope.buffers()
+        local opts = require('plugin.telescope').cust_buff_opts()
+        require('telescope').extensions.scope.buffers(opts)
       end, { desc = 'Buffers (tab-scoped)' })
       local group =
         vim.api.nvim_create_augroup('ScopeSession', { clear = true })

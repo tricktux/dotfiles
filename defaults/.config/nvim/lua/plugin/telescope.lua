@@ -59,15 +59,42 @@ M.cust_files_opts = {
   path_display = M.cust_path_display,
 }
 
-M.cust_buff_opts = function()
+local function buffer_filename(entry)
+  -- Telescope normally makes entry.filename relative to the picker's cwd.
+  -- Use the original buffer path, before Telescope checks for URIs. It treats
+  -- C:/src/file.lua as a URI and skips path_display, but accepts C:\src\file.lua.
+  local path = entry.path
+  if path and (path:match('^%a:[/\\]') or path:match('^[/\\][/\\]')) then
+    path = path:gsub('/', '\\')
+  end
+  return path, true
+end
+
+local function buffer_display(_, path)
+  local dir, name = path:match('^(.*[/\\])([^/\\]+)$')
+  if not name then return path end
+  local pad = string.rep(' ', math.max(2, 28 - vim.fn.strdisplaywidth(name)))
+  local text = name .. pad .. dir
+  return text, { { { #name + #pad, #text }, 'TelescopeResultsComment' } }
+end
+
+function M.cust_buff_opts()
   return {
     show_all_buffers = true,
-    only_cwd = false,
+    cwd_only = false,
     sort_mru = true,
     sort_lastused = true,
     previewer = false,
-    path_display = M.cust_path_display,
-    layout_config = M.cust_layout_config,
+    disable_coordinates = true,
+    entry_index = {
+      filename = buffer_filename,
+      ordinal = function(entry)
+        -- Keep the full path searchable even when the results window clips it.
+        return entry.bufnr .. ' : ' .. entry.filename, true
+      end,
+    },
+    path_display = buffer_display,
+    layout_config = { height = 0.5, width = 0.85 },
   }
 end
 

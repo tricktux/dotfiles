@@ -94,9 +94,7 @@ function M:set_mappings()
   vks('n', '<leader>J', '<cmd>Telescope<cr>', opts)
 
   opts.desc = 'buffer_browser'
-  vks('n', '<plug>buffer_browser', function()
-    ts.buffers(tl.cust_buff_opts())
-  end, opts)
+  vks('n', '<plug>buffer_browser', ts.buffers, opts)
   vks(
     'n',
     '<plug>cmd_hist_browser',
@@ -166,12 +164,14 @@ function M:setup()
   local actions = require('telescope.actions')
   local actions_generate = require('telescope.actions.generate')
   local actions_layout = require('telescope.actions.layout')
+  local buffers = tl.cust_buff_opts()
+  buffers.mappings = { i = { ['<c-b>'] = actions.delete_buffer } }
 
   local config = {
     pickers = {
       git_files = { recurse_submodules = true },
       find_files = tl.file_options(),
-      buffers = { mappings = { i = { ['<c-b>'] = actions.delete_buffer } } },
+      buffers = buffers,
     },
     defaults = {
       vimgrep_arguments = tl.grep_command(),
