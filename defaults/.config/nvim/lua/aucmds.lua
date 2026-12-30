@@ -24,12 +24,45 @@ M.setup = function()
     group = id,
   })
 
-  id = api.nvim_create_augroup('Cursor', { clear = true })
-  api.nvim_create_autocmd('CursorHold', {
-    command = [[silent! update | checktime]],
-    pattern = '*',
-    desc = 'Avoid manual save, autoread',
+  id = api.nvim_create_augroup('AutoSave', { clear = true })
+  local pending
+  local function cancel()
+    if pending then
+      pending:stop()
+      pending:close()
+      pending = nil
+    end
+  end
+  api.nvim_create_autocmd({ 'BufLeave', 'InsertEnter', 'VimLeavePre' }, {
     group = id,
+    callback = cancel,
+  })
+  api.nvim_create_autocmd({ 'TextChanged', 'InsertLeave', 'BufEnter', 'CursorMoved' }, {
+    group = id,
+    desc = 'Save a modified file after one quiet second in normal mode',
+    callback = function(event)
+      cancel()
+      local buf = event.buf
+      if not vim.bo[buf].modified or vim.bo[buf].buftype ~= '' then
+        return
+      end
+      pending = vim.defer_fn(function()
+        pending = nil
+        if api.nvim_get_current_buf() ~= buf or api.nvim_get_mode().mode ~= 'n' then
+          return
+        end
+        local bo = vim.bo[buf]
+        if bo.modified and bo.modifiable and not bo.readonly and bo.buftype == ''
+          and api.nvim_buf_get_name(buf) ~= '' then
+          vim.cmd('silent update')
+        end
+      end, 1000)
+    end,
+  })
+  api.nvim_create_autocmd({ 'FocusGained', 'BufEnter' }, {
+    group = id,
+    desc = 'Check for external edits when returning to a file',
+    command = 'checktime',
   })
 
   -- resize splits if window got resized
