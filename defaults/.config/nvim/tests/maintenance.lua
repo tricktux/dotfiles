@@ -76,6 +76,29 @@ local function kitty()
   assert(sent == line .. '\r')
 end
 
+local function snippets()
+  vim.g.mapleader = ' '
+  local copy = require('plugin.markdown-code-copy')
+  copy.setup()
+  vim.cmd.edit(vim.fs.joinpath(tmp, 'target.md'))
+  local target = api.nvim_get_current_buf()
+  local win = api.nvim_get_current_win()
+  api.nvim_feedkeys(' cM', 'mx', false)
+  assert(copy.targets.pinned == target and api.nvim_get_current_win() == win)
+  assert(not vim.bo.modified)
+
+  vim.cmd.edit(vim.fs.joinpath(tmp, 'snippet.lua'))
+  vim.bo.filetype = 'lua'
+  api.nvim_buf_set_lines(0, 0, -1, false, { 'local x = 1', 'print(x)', '-- excluded' })
+  api.nvim_feedkeys('ggVj cc', 'mx', false)
+  assert(api.nvim_get_current_buf() == target)
+  local lines = api.nvim_buf_get_lines(target, 0, -1, false)
+  assert(lines[3] == '```lua' and lines[4]:find('snippet.lua:1', 1, true))
+  assert(lines[5] == 'local x = 1' and lines[6] == 'print(x)' and lines[7] == '```')
+  api.nvim_buf_delete(target, { force = true })
+  assert(copy.targets.pinned == nil)
+end
+
 local function runner()
   if fn.executable('bash') == 0 then
     return
@@ -113,5 +136,6 @@ sessions()
 tasks()
 options()
 kitty()
+snippets()
 runner()
 print('Maintenance checks passed')

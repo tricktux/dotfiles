@@ -204,8 +204,8 @@ local function pick_target_buffer(callback)
         sorter = conf.generic_sorter({}),
         attach_mappings = function(prompt_bufnr, _)
           actions.select_default:replace(function()
-            actions.close(prompt_bufnr)
             local sel = action_state.get_selected_entry()
+            actions.close(prompt_bufnr)
             if sel then
               callback(sel.value.bufnr)
             end
@@ -240,15 +240,16 @@ local function capture_selection(use_current_visual)
   }
 end
 
--- Pin a target buffer via Telescope
+local function pin_target(bufnr)
+  M.targets.pinned = bufnr
+  local name = vim.api.nvim_buf_get_name(bufnr)
+  local label = name ~= '' and vim.fn.fnamemodify(name, ':t')
+      or vim.bo[bufnr].filetype
+  vim.notify('Target pinned: ' .. (label ~= '' and label or '[No Name]'), vim.log.levels.INFO)
+end
+
 function M.set_target()
-  pick_target_buffer(function(bufnr)
-    M.targets.pinned = bufnr
-    local name = vim.api.nvim_buf_get_name(bufnr)
-    local label = name ~= '' and vim.fn.fnamemodify(name, ':t')
-        or vim.bo[bufnr].filetype
-    vim.notify('Target pinned: ' .. label, vim.log.levels.INFO)
-  end)
+  pick_target_buffer(pin_target)
 end
 
 -- Send selection to pinned target; prompt to pick one if none is set
@@ -303,6 +304,9 @@ function M.setup()
   vim.keymap.set('n', '<leader>cm', M.set_target, {
     desc = 'Pin a buffer as copy target',
   })
+  vim.keymap.set('n', '<leader>cM', function()
+    pin_target(vim.api.nvim_get_current_buf())
+  end, { desc = 'Pin current buffer as copy target' })
 
   -- Send visual selection to pinned target (prompt if none)
   vim.keymap.set('v', '<leader>cc', function()
