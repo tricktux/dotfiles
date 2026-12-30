@@ -27,6 +27,39 @@ require('telescope.actions').select_default(api.nvim_get_current_buf())
 assert(fn.expand('%:t') == '.hidden file.md')
 vim.bo.filetype = 'markdown'
 
+-- Exercise Telescope's actual URI check and cwd normalization on every OS.
+local function buffer_paths()
+  local opts = require('plugin.telescope').cust_buff_opts()
+  local make = require('telescope.make_entry').gen_from_buffer(opts)
+  local function display(path)
+    local entry = make({
+      bufnr = api.nvim_get_current_buf(),
+      flag = '%',
+      info = { name = path, lnum = 1 },
+    })
+    if path ~= '' then
+      assert(entry.path == path)
+      assert(entry.ordinal:find(entry.filename, 1, true))
+    end
+    return require('telescope.utils').transform_path(opts, entry.filename)
+  end
+  local function check(path, name, dir)
+    local row = display(path)
+    assert(vim.startswith(row, name .. '  ') and vim.endswith(row, dir), row)
+  end
+  check('C:/one/src/index.lua', 'index.lua', [[C:\one\src\]])
+  check([[D:\two/src\index.lua]], 'index.lua', [[D:\two\src\]])
+  check([[\\server\share name\index.lua]], 'index.lua', [[\\server\share name\]])
+  check('C:/root.txt', 'root.txt', [[C:\]])
+  check('/src/名 前.lua', '名 前.lua', '/src/')
+  local cwd = fn.getcwd():gsub('\\', '/')
+  local dir = fn.has('win32') == 1 and (cwd .. '/'):gsub('/', '\\') or cwd .. '/'
+  check(cwd .. '/index.lua', 'index.lua', dir)
+  assert(display('') == '[No Name]')
+  assert(display('term://work//1:sh') == 'term://work//1:sh')
+end
+buffer_paths()
+
 -- Record dispatch without running any external formatter or linter.
 local conform = require('conform')
 conform.setup(require('plugins.conform').opts)
