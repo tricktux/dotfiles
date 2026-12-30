@@ -15,10 +15,11 @@ local function rename_buffer()
 end
 
 M.setup = function()
+  local highlight_yank = vim.hl.hl_op or vim.hl.on_yank
   local id = api.nvim_create_augroup('highlight_yank', { clear = true })
   api.nvim_create_autocmd('TextYankPost', {
     callback = function()
-      vim.hl.on_yank({ timeout = 250 })
+      highlight_yank({ timeout = 250 })
     end,
     desc = 'Highlight text on Yank',
     group = id,
