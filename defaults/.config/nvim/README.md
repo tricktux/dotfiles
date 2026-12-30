@@ -32,124 +32,61 @@ Open Neovim with this config:
 NVIM_APPNAME=tricktux/dotfiles/defaults/.config/nvim nvim
 ```
 
-## Plugins
+## Neovim maintenance
 
-### ai
+Run `nvim --clean -l tests/maintenance.lua` from this directory for the core
+regression checks. The tests use temporary files and do not install plugins.
 
-+ [dpayne/CodeGPT.nvim](https://dotfyle.com/plugins/dpayne/CodeGPT.nvim)
-+ [jackMort/ChatGPT.nvim](https://dotfyle.com/plugins/jackMort/ChatGPT.nvim)
-### bars-and-lines
+- After plugin installation, run `:TSInstallDefaults` to install the configured
+  parser set. Use `:TSUpdate` to update installed parsers. `<leader>tt` toggles
+  highlighting in the current buffer. Automatic Tree-sitter setup and none-ls
+  skip buffers larger than 256 KiB on Windows or 1 MiB elsewhere.
+- Autosave waits for a second of normal-mode inactivity. It skips unnamed,
+  read-only and special buffers. The separate shared `autowrite` option still
+  applies when running commands.
+- `<leader>sl` replaces the current session. Save modified buffers and close
+  running terminals before switching.
+- In Markdown, `<leader>wd` collects unfinished tasks from other notes in the
+  same directory, excluding today's note and the backlog. `<leader>wl` opens
+  the backlog. `<leader>wL` opens tomorrow's daily note. If the backlog saves
+  but marking a source fails, check the backlog before retrying.
+- On builds with `vim.log.new`, enable config tracing for the current session
+  with `:lua vim.log.set_level(require('utils.utils').log, vim.log.levels.TRACE)`.
+  Builds without that API still show regular notifications.
 
-+ [luukvbaal/statuscol.nvim](https://dotfyle.com/plugins/luukvbaal/statuscol.nvim)
-### code-runner
+### Windows projects and clangd
 
-+ [jedrzejboczar/toggletasks.nvim](https://dotfyle.com/plugins/jedrzejboczar/toggletasks.nvim)
-### colorscheme
+Neovim checks trusted project files in the startup directory and its parents.
+Changing directories also checks the new directory's `.nvim.lua`. Review a
+project file before using `:trust`. Treat its Lua settings as session-wide
+unless you explicitly scope them.
 
-+ [catppuccin/nvim](https://dotfyle.com/plugins/catppuccin/nvim)
-### comment
+If clangd is on PATH or installed with Mason, no project Lua is required.
+For example, a trusted `.nvim.lua` can customize the command when the Windows
+binary is outside PATH. Adjust the path for your installation.
 
-+ [danymat/neogen](https://dotfyle.com/plugins/danymat/neogen)
-+ [b3nj5m1n/kommentary](https://dotfyle.com/plugins/b3nj5m1n/kommentary)
-### completion
+```lua
+local clangd = [[C:\Program Files\LLVM\bin\clangd.exe]]
+if vim.fn.executable(clangd) == 1 then
+  vim.lsp.config('clangd', { cmd = { clangd, '--background-index' } })
+  vim.lsp.enable('clangd')
+end
+```
 
-+ [hrsh7th/nvim-cmp](https://dotfyle.com/plugins/hrsh7th/nvim-cmp)
-+ [zbirenbaum/copilot.lua](https://dotfyle.com/plugins/zbirenbaum/copilot.lua)
-### debugging
+If Markdown behaves like C, run `:FiletypeInfo` in the affected buffer. Compare
+`current`, `detected` and `last_set`. If the filetype is C, use `:verbose autocmd
+BufRead` and inspect project files or modelines that change it. If it is
+Markdown and clangd appears under `clients`, check for direct `vim.lsp.start()`
+calls or broad attachment rules. Compare with a fresh launch outside the
+project directory using an absolute path to the same file.
 
-+ [mfussenegger/nvim-dap](https://dotfyle.com/plugins/mfussenegger/nvim-dap)
-### diagnostics
+## Plugins and language servers
 
-+ [folke/trouble.nvim](https://dotfyle.com/plugins/folke/trouble.nvim)
-### editing-support
+The active plugin specifications live in [lua/plugins](lua/plugins).
+[lazy-lock.json](lazy-lock.json) records the pinned revisions. Use `:Lazy`
+to inspect what loaded in your current profile.
 
-+ [mizlan/iswap.nvim](https://dotfyle.com/plugins/mizlan/iswap.nvim)
-+ [nvim-treesitter/nvim-treesitter-context](https://dotfyle.com/plugins/nvim-treesitter/nvim-treesitter-context)
-+ [johmsalas/text-case.nvim](https://dotfyle.com/plugins/johmsalas/text-case.nvim)
-+ [monaqa/dial.nvim](https://dotfyle.com/plugins/monaqa/dial.nvim)
-+ [cshuaimin/ssr.nvim](https://dotfyle.com/plugins/cshuaimin/ssr.nvim)
-+ [folke/zen-mode.nvim](https://dotfyle.com/plugins/folke/zen-mode.nvim)
-### file-explorer
-
-+ [kyazdani42/nvim-tree.lua](https://dotfyle.com/plugins/kyazdani42/nvim-tree.lua)
-+ [stevearc/oil.nvim](https://dotfyle.com/plugins/stevearc/oil.nvim)
-### fuzzy-finder
-
-+ [nvim-telescope/telescope.nvim](https://dotfyle.com/plugins/nvim-telescope/telescope.nvim)
-### git
-
-+ [sindrets/diffview.nvim](https://dotfyle.com/plugins/sindrets/diffview.nvim)
-+ [lewis6991/gitsigns.nvim](https://dotfyle.com/plugins/lewis6991/gitsigns.nvim)
-### indent
-
-+ [lukas-reineke/indent-blankline.nvim](https://dotfyle.com/plugins/lukas-reineke/indent-blankline.nvim)
-### keybinding
-
-+ [folke/which-key.nvim](https://dotfyle.com/plugins/folke/which-key.nvim)
-### lsp
-
-+ [simrat39/symbols-outline.nvim](https://dotfyle.com/plugins/simrat39/symbols-outline.nvim)
-+ [ray-x/lsp_signature.nvim](https://dotfyle.com/plugins/ray-x/lsp_signature.nvim)
-+ [neovim/nvim-lspconfig](https://dotfyle.com/plugins/neovim/nvim-lspconfig)
-+ [jose-elias-alvarez/null-ls.nvim](https://dotfyle.com/plugins/jose-elias-alvarez/null-ls.nvim)
-+ [smjonas/inc-rename.nvim](https://dotfyle.com/plugins/smjonas/inc-rename.nvim)
-+ [nvimtools/none-ls.nvim](https://dotfyle.com/plugins/nvimtools/none-ls.nvim)
-+ [j-hui/fidget.nvim](https://dotfyle.com/plugins/j-hui/fidget.nvim)
-### lsp-installer
-
-+ [williamboman/mason.nvim](https://dotfyle.com/plugins/williamboman/mason.nvim)
-### media
-
-+ [HakonHarnes/img-clip.nvim](https://dotfyle.com/plugins/HakonHarnes/img-clip.nvim)
-### note-taking
-
-+ [epwalsh/obsidian.nvim](https://dotfyle.com/plugins/epwalsh/obsidian.nvim)
-### nvim-dev
-
-+ [MunifTanjim/nui.nvim](https://dotfyle.com/plugins/MunifTanjim/nui.nvim)
-+ [nvim-lua/plenary.nvim](https://dotfyle.com/plugins/nvim-lua/plenary.nvim)
-+ [jbyuki/one-small-step-for-vimkind](https://dotfyle.com/plugins/jbyuki/one-small-step-for-vimkind)
-### plugin-manager
-
-+ [wbthomason/packer.nvim](https://dotfyle.com/plugins/wbthomason/packer.nvim)
-+ [folke/lazy.nvim](https://dotfyle.com/plugins/folke/lazy.nvim)
-### project
-
-+ [ahmedkhalf/project.nvim](https://dotfyle.com/plugins/ahmedkhalf/project.nvim)
-### quickfix
-
-+ [yorickpeterse/nvim-pqf](https://dotfyle.com/plugins/yorickpeterse/nvim-pqf)
-### snippet
-
-+ [rafamadriz/friendly-snippets](https://dotfyle.com/plugins/rafamadriz/friendly-snippets)
-+ [L3MON4D3/LuaSnip](https://dotfyle.com/plugins/L3MON4D3/LuaSnip)
-### split-and-window
-
-+ [anuvyklack/windows.nvim](https://dotfyle.com/plugins/anuvyklack/windows.nvim)
-+ [beauwilliams/focus.nvim](https://dotfyle.com/plugins/beauwilliams/focus.nvim)
-### statusline
-
-+ [nvim-lualine/lualine.nvim](https://dotfyle.com/plugins/nvim-lualine/lualine.nvim)
-### syntax
-
-+ [kylechui/nvim-surround](https://dotfyle.com/plugins/kylechui/nvim-surround)
-+ [RRethy/nvim-treesitter-textsubjects](https://dotfyle.com/plugins/RRethy/nvim-treesitter-textsubjects)
-+ [nvim-treesitter/nvim-treesitter](https://dotfyle.com/plugins/nvim-treesitter/nvim-treesitter)
-### terminal-integration
-
-+ [mikesmithgh/kitty-scrollback.nvim](https://dotfyle.com/plugins/mikesmithgh/kitty-scrollback.nvim)
-### utility
-
-+ [stevearc/dressing.nvim](https://dotfyle.com/plugins/stevearc/dressing.nvim)
-+ [kazhala/close-buffers.nvim](https://dotfyle.com/plugins/kazhala/close-buffers.nvim)
-## Language Servers
-
-+ clangd
-+ cmake
-+ efm
-+ html
-+ marksman
-+ omnisharp
-
-
-This readme was generated by [Dotfyle](https://dotfyle.com)
+[Language server configuration](lua/plugins/lsp.lua) enables clangd,
+rust-analyzer, Ruff, Pyright, OmniSharp and ZLS when their executables are
+available. Mason also enables servers it manages. Run `:checkhealth vim.lsp`
+to inspect enabled configurations and attached clients.
