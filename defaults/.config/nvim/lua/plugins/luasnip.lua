@@ -32,7 +32,12 @@ return {
     })
 
     ls.filetype_extend('markdown', { 'text' })
-    ls.filetype_extend('bash', { 'sh' })
+    ls.filetype_extend('c', { 'cdoc' })
+    ls.filetype_extend('cpp', { 'cppdoc' })
+    ls.filetype_extend('lua', { 'luadoc' })
+    ls.filetype_extend('python', { 'pydoc' })
+    ls.filetype_extend('sh', { 'shelldoc' })
+    ls.filetype_extend('bash', { 'sh', 'shelldoc' })
     ls.filetype_extend('jsonc', { 'json' })
     -- Personal snippets win exact trigger matches over collection defaults.
     require('luasnip.loaders.from_lua').lazy_load({ default_priority = 1100 })
