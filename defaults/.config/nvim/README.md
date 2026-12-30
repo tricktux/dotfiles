@@ -39,7 +39,7 @@ regression checks. The tests use temporary files and do not install plugins.
 
 - After plugin installation, run `:TSInstallDefaults` to install the configured
   parser set. Use `:TSUpdate` to update installed parsers. `<leader>tt` toggles
-  highlighting in the current buffer. Automatic Tree-sitter setup and none-ls
+  highlighting in the current buffer. Automatic Tree-sitter setup and nvim-lint
   skip buffers larger than 256 KiB on Windows or 1 MiB elsewhere.
 - Autosave waits for a second of normal-mode inactivity. It skips unnamed,
   read-only and special buffers. The separate shared `autowrite` option still
@@ -53,6 +53,51 @@ regression checks. The tests use temporary files and do not install plugins.
 - On builds with `vim.log.new`, enable config tracing for the current session
   with `:lua vim.log.set_level(require('utils.utils').log, vim.log.levels.TRACE)`.
   Builds without that API still show regular notifications.
+
+### File search and diagnostics
+
+In Neovim, press `Ctrl-P` in normal mode to find files under the current
+directory. Hidden files are included. Install ripgrep for text search. The file
+picker can also use `fd`, `fdfind` or the system fallback. With ripgrep or fd,
+a readable `~/.config/ignore-file` or `%APPDATA%/ignore-file` adds exclusions.
+Vim keeps `:F` completion with fd and falls back to `:find` without it.
+
+The leader is Space. Inside Telescope, `Ctrl-P` goes back through prompt history,
+`Ctrl-E` toggles the preview, and `Ctrl-Q` sends results to quickfix.
+
+| Keys | Action |
+| --- | --- |
+| `Space jG` / `Space jw` | Live grep / search for the word under the cursor |
+| `Space jD` / `Space jq` | Browse diagnostics / quickfix |
+| `Space jf` | Find frequently and recently opened files |
+| `Space jp` / `Space je` | Browse the last five cached pickers / resume the latest |
+| `Space tns` | Choose a buffer linter in Telescope. Enter toggles it. |
+| `Space tne` / `Space tnd` | Enable and run / disable a chosen linter |
+| `Space tnE` / `Space tnD` | Enable and run all applicable installed linters / disable all |
+| `Space tnv` / `Space tnV` | Enable and run Vale / disable Vale |
+| `Space tnr` or `:Lint` | Rerun enabled linters for this buffer |
+
+### Formatting and external tools
+
+Use `gf` in normal or visual mode for manual formatting. Conform falls back
+to LSP formatting when no configured formatter is available. Use `:ConformInfo`
+to check tool discovery. For Python, Ruff handles imports and formatting when
+available. Use `:let b:python_formatter = 'black'` to prefer isort and Black
+for this buffer. Markdown prefers prettierd, then Prettier, then markdownlint.
+
+Install the command-line tools you want on PATH. Saves, including autosaves,
+can run markdownlint for Markdown and text, ShellCheck for shell scripts, or
+cmake-lint for CMake. Enabling a manual tool runs it once. Subsequent saves
+leave it alone. Use `:Lint` to refresh its results. Save first for tools that
+read files from disk. Language servers continue to provide their own diagnostics.
+
+Use `:MSBuild` to build from the closest project or solution directory, or
+give a project or solution path explicitly. The command uses dotnet msbuild
+or MSBuild and puts errors and warnings in quickfix.
+
+Run `nvim --clean -l tests/tools.lua` from the config root with the locked
+plugins installed. It opens a temporary file via Telescope and checks formatter
+and linter dispatch without invoking project tools.
 
 ### Windows projects and clangd
 
