@@ -54,6 +54,52 @@ regression checks. The tests use temporary files and do not install plugins.
   with `:lua vim.log.set_level(require('utils.utils').log, vim.log.levels.TRACE)`.
   Builds without that API still show regular notifications.
 
+### Buffer directories (Neovim 0.13+)
+
+The leader is Space. Use `Space cd` followed by `Ctrl-P` to search the current
+file's folder, or `Space cr` followed by `Space jG` to grep its Git repository.
+Switching buffers restores each buffer's directory. A newly opened file uses
+the underlying window, tab or global directory until you set its own.
+
+| Normal mode | Action |
+| --- | --- |
+| `Space cd` | Use the current file's folder (`:bcd %:p:h`) |
+| `Space cu` | Go up one directory |
+| `Space cr` | Use the Git root of the current file |
+| `Space cc` | Show the effective directory and scope |
+| `Space c-` | Return to the previous buffer directory |
+| `Space c!` | Remove the buffer override |
+
+Vim and Neovim 0.12 retain their original directory mappings. Markdown copy
+still uses `Space cm` to pick a target, `Space cM` to target the current buffer,
+and visual `Space cc` to copy the selection.
+
+### Multicursors and macros (Neovim 0.13+)
+
+| Keys | Action |
+| --- | --- |
+| `Ctrl-Q` or `Space qq` | Toggle a cursor, or place one on each selected line |
+| `Space qw` | Match the word under the cursor |
+| `Space qs` | Match the last search pattern |
+| `Space qc` / `Space qr` | Clear / restore cursors |
+
+Word and search matches cover the buffer or just the visual selection.
+Normal searches still stop at the end of the buffer.
+
+- **Repeat a macro.** On the first line, type `qagUiwq` to record uppercasing
+  a word. Move to the next line, select the remaining lines with `V` and
+  motions, press `Ctrl-Q`, then `@a`. Finish with `Space qc`. Record the edit
+  before placing cursors. Cursor placement cannot be recorded in a macro.
+- **Rename a word.** Press `Space qw`, then `gvc`, type the replacement,
+  press Escape and clear with `Space qc`. For a pattern, search first and
+  use `Space qs` instead. These edits are textual, including comments.
+- **Edit scattered lines.** Press `Ctrl-Q` at each spot except the last.
+  Move to the last spot and type `I` to prefix all those lines at once.
+
+`Q` still toggles quickfix, `Ctrl-L` refreshes the buffer, and `Ctrl-V`
+starts block selection. Use `Space qq` if your terminal intercepts `Ctrl-Q`.
+Run `nvim --clean -l tests/multicursor.lua` to test the mappings.
+
 ### File search and diagnostics
 
 In Neovim, press `Ctrl-P` in normal mode to find files under the current
@@ -62,8 +108,13 @@ picker can also use `fd`, `fdfind` or the system fallback. With ripgrep or fd,
 a readable `~/.config/ignore-file` or `%APPDATA%/ignore-file` adds exclusions.
 Vim keeps `:F` completion with fd and falls back to `:find` without it.
 
-The leader is Space. Inside Telescope, `Ctrl-P` goes back through prompt history,
+Inside Telescope, `Ctrl-P` goes back through prompt history,
 `Ctrl-E` toggles the preview, and `Ctrl-Q` sends results to quickfix.
+
+Once Telescope loads, `vim.ui.select()` opens a searchable dropdown. Type to
+filter, press Enter to choose or Escape to cancel. In Neovim 0.13 this includes
+`z=` for spelling, `:browse oldfiles`, `:tselect` and `:recover` when they
+offer a choice. These menus stay out of the resume history.
 
 | Keys | Action |
 | --- | --- |
