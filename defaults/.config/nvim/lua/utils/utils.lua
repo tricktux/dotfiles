@@ -405,23 +405,28 @@ function M.get_visual_selection()
 end
 
 M.term = {}
-M.term.kitty_get_number_of_windows_in_current_tab = function()
-  local json = vim.json
-  local output = vim.system({ 'kitty', '@', 'ls' }, { text = true }):wait()
-  if output == nil then
-    return 0
-  end
-  if output.code ~= 0 then
-    return 0
-  end
-  local data = json.decode(output.stdout)
+local function send_to_kitty(cmd)
+  if not vim.env.KITTY_WINDOW_ID then return false end
+  local cli = fn.executable('kitten') == 1 and 'kitten' or 'kitty'
+  if fn.executable(cli) ~= 1 then return false end
 
-  for _, tab in ipairs(data[1].tabs) do
-    if tab.is_focused == true then
-      return #tab.windows
+  local output = vim.system({ cli, '@', 'ls' }, { text = true }):wait(1000)
+  if output.code ~= 0 then return false end
+  local ok, windows = pcall(vim.json.decode, output.stdout)
+  if not ok or not vim.islist(windows) then return false end
+
+  for _, window in ipairs(windows) do
+    for _, tab in ipairs(window.tabs) do
+      if tab.is_focused and #tab.windows > 1 then
+        -- stdin preserves whitespace and backslashes. CR submits the line.
+        vim.system({ cli, '@', 'send-text', '--match', 'recent:1', '--stdin' }, {
+          stdin = cmd .. '\r',
+        })
+        return true
+      end
     end
   end
-  return 0
+  return false
 end
 
 M.buf = {}
@@ -533,33 +538,14 @@ M.term.send_cmd = function(cmd)
 end
 
 M.term.exec = function(cmd)
-  local lcmd = {}
-  if type(cmd) == 'string' then
-    lcmd = M.table.string_to_table(cmd)
-  end
-  vim.validate('lcmd', lcmd, 'table')
-
-  if M.term.send_cmd(cmd) then
-    return
-  end
-
-  if
-    os.getenv('KITTY_WINDOW_ID') ~= nil
-    and M.term.kitty_get_number_of_windows_in_current_tab() > 1
-  then
-    local f = { '/usr/bin/kitty', '@', 'send-text', '--match', 'recent:1' }
-    for _, c in ipairs(lcmd) do
-      table.insert(f, c)
-    end
-    table.insert(f, '\x0d')
-    vim.system(f, { detach = true })
+  if M.term.send_cmd(cmd) or send_to_kitty(cmd) then
     return
   end
 
   if os.getenv('TMUX') ~= nil then
     -- \! = ! which means target (-t) last active tmux pane (!)
     local f = { [[/usr/bin/tmux]], 'send', '-t', '!' }
-    for _, c in ipairs(lcmd) do
+    for _, c in ipairs(M.table.string_to_table(cmd)) do
       table.insert(f, c)
     end
     table.insert(f, 'Enter')

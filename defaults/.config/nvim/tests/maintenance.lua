@@ -53,6 +53,29 @@ local function tasks()
   vim.notify = notify
 end
 
+local function kitty()
+  local term = require('utils.utils').term
+  local system, executable, window = vim.system, fn.executable, vim.env.KITTY_WINDOW_ID
+  local line = "  echo\t'hello  world' C:\\temp\\notes  "
+  local sent
+  vim.env.KITTY_WINDOW_ID = '7'
+  fn.executable = function(name) return name == 'kitten' and 1 or 0 end
+  vim.system = function(args, opts)
+    if args[3] == 'ls' then
+      local windows = {
+        { tabs = { { is_focused = false, windows = { {} } } } },
+        { tabs = { { is_focused = true, windows = { {}, {} } } } },
+      }
+      return { wait = function() return { code = 0, stdout = vim.json.encode(windows) } end }
+    end
+    assert(vim.deep_equal(args, { 'kitten', '@', 'send-text', '--match', 'recent:1', '--stdin' }))
+    sent = opts.stdin
+  end
+  term.exec(line)
+  vim.system, fn.executable, vim.env.KITTY_WINDOW_ID = system, executable, window
+  assert(sent == line .. '\r')
+end
+
 local function runner()
   if fn.executable('bash') == 0 then
     return
@@ -89,5 +112,6 @@ end
 sessions()
 tasks()
 options()
+kitty()
 runner()
 print('Maintenance checks passed')
