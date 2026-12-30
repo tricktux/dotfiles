@@ -372,10 +372,8 @@ local function setup()
   end
   null.setup({
     debug = false,
-    -- Attach only if current buf has certain lines
-    -- TODO: Re-using treesitter's function. It smells funny. Fix it
-    should_attach = function()
-      return vim.b.ts_disabled == 0
+    should_attach = function(buf)
+      return not require('utils.filesystem').is_large_buffer(buf)
     end,
     debounce = 250,
     default_timeout = 60000,
@@ -401,7 +399,7 @@ end
 
 return {
   'nvimtools/none-ls.nvim',
-  event = 'BufReadPre',
+  event = { 'BufReadPre', 'BufNewFile' },
   config = function()
     setup()
   end,

@@ -1,5 +1,12 @@
 local M = {}
 
+-- Check the loaded text, including unsaved files, without reading it into Lua.
+function M.is_large_buffer(buf)
+  local size = vim.api.nvim_buf_get_offset(buf, vim.api.nvim_buf_line_count(buf))
+  local limit = vim.fn.has('win32') == 1 and 256 * 1024 or 1024 * 1024
+  return size > limit
+end
+
 -- Path is expected to be plenary:Path
 local is_full_path = function(path)
   vim.validate('path', path, 'table')
