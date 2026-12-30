@@ -47,6 +47,8 @@ local leader = {
   { '<leader>nh', desc = 'ascii_to_hex' },
   { '<leader>nr', desc = 'radical_viewer' },
   { '<leader>t', group = map.toggle.name },
+  { '<leader>tn', group = 'buffer linters' },
+  { '<leader>j', group = 'Telescope' },
   { '<leader>v', group = map.vcs.name },
 }
 local lleader = {
