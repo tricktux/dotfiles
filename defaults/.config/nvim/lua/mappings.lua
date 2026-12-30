@@ -287,37 +287,21 @@ M.vcs.mappings = {
 M.toggle = {
   name = 'toggle',
   prefix = '<leader>t',
-  virtual = true,    -- Used to toggle virtual_text
-  diagnostic = true, -- Used to toggle diagnostic
 }
 M.toggle.mappings = {
   V = {
     function()
-      M.toggle.virtual = not M.toggle.virtual
-      vim.diagnostic.config({ virtual_text = M.toggle.virtual })
-      print(
-        fmt(
-          "toggle: virtual_text '%s'",
-          (M.toggle.virtual and 'enabled' or 'disabled')
-        )
-      )
+      local enabled = not vim.diagnostic.config().virtual_text
+      vim.diagnostic.config({ virtual_text = enabled })
+      vim.notify('Virtual text ' .. (enabled and 'enabled' or 'disabled'))
     end,
     'toggle_virtual_text',
   },
   d = {
     function()
-      M.toggle.diagnostic = not M.toggle.diagnostic
-      if M.toggle.diagnostic then
-        vim.diagnostic.disable()
-      else
-        vim.diagnostic.enable()
-      end
-      print(
-        fmt(
-          "toggle: vim_diagnostic '%s'",
-          (M.toggle.diagnostic and 'enabled' or 'disabled')
-        )
-      )
+      local enabled = not vim.diagnostic.is_enabled()
+      vim.diagnostic.enable(enabled)
+      vim.notify('Diagnostics ' .. (enabled and 'enabled' or 'disabled'))
     end,
     'toggle_vim_diagnostic',
   },
