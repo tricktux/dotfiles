@@ -15,7 +15,6 @@ vim.opt_local.tabstop = 4
 
 local o = { silent = true, buffer = true, desc = 'terminal_send_file' }
 local r = function()
-  local filename = fn.expand('%')
-  utl.term.exec(fmt('python %s', filename))
+  utl.term.exec('python ' .. fn.shellescape(fn.expand('%:p')))
 end
 vks('n', '<plug>terminal_send_file', r, o)

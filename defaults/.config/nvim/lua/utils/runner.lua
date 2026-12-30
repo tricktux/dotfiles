@@ -15,12 +15,12 @@ M.runner.runners = {
   ruby = 'ruby',
   perl = 'perl',
   c = function(file)
-    local out = fn.tempname()
-    return fmt('gcc %s -o %s && %s', file, out, out)
+    local out = fn.shellescape(fn.tempname() .. (utils.has_win and '.exe' or ''))
+    return fmt('gcc %s -o %s && %s', fn.shellescape(file), out, out)
   end,
   cpp = function(file)
-    local out = fn.tempname()
-    return fmt('g++ %s -o %s && %s', file, out, out)
+    local out = fn.shellescape(fn.tempname() .. (utils.has_win and '.exe' or ''))
+    return fmt('g++ %s -o %s && %s', fn.shellescape(file), out, out)
   end,
 }
 
@@ -67,8 +67,8 @@ M.runner.run = function(opts)
   end
 
   -- No valid terminal: open a fresh one running the command directly
-  vim.cmd('botright 15split')
-  vim.api.nvim_set_option_value('buflisted', false, { buf = 0 })
+  vim.cmd('botright 15new')
+  vim.bo.buflisted = false
   fn.jobstart(shell_cmd, {
     term = true,
     on_exit = function(_, code)

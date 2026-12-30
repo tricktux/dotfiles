@@ -24,8 +24,9 @@ local function repl()
 
   local out = fn.tempname()
   local exec_out = fn.has('unix') > 0 and out or out .. '.exe'
-  local filename = fn.expand('%')
-  local cmd = fn.shellescape(fmt('%s %s -g -O3 -o %s && %s', comp, filename, out, exec_out))
+  local filename = fn.shellescape(fn.expand('%:p'))
+  local exe = fn.shellescape(exec_out)
+  local cmd = fmt('%s %s -g -O3 -o %s && %s', comp, filename, exe, exe)
   log.info(fmt('repl.cpp.cmd = %s', cmd))
   u.term.exec(cmd)
 end
