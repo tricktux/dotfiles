@@ -46,7 +46,12 @@ M.setup = function()
       if not vim.bo[buf].modified or vim.bo[buf].buftype ~= '' then
         return
       end
-      pending = vim.defer_fn(function()
+      local timer
+      timer = vim.defer_fn(function()
+        -- An expired timer can still be queued when a new edit arrives.
+        if pending ~= timer then
+          return
+        end
         pending = nil
         if api.nvim_get_current_buf() ~= buf or api.nvim_get_mode().mode ~= 'n' then
           return
@@ -57,12 +62,17 @@ M.setup = function()
           vim.cmd('silent update')
         end
       end, 1000)
+      pending = timer
     end,
   })
   api.nvim_create_autocmd({ 'FocusGained', 'BufEnter' }, {
     group = id,
     desc = 'Check for external edits when returning to a file',
-    command = 'checktime',
+    callback = function(event)
+      if vim.bo[event.buf].buftype == '' then
+        vim.cmd('checktime ' .. event.buf)
+      end
+    end,
   })
 
   -- resize splits if window got resized
