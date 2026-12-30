@@ -1,303 +1,176 @@
 local M = {}
+local uv = vim.uv
 
--- Main function to collect tasks from all markdown files in current buffer's directory
+local function read_note(path)
+  local buf = vim.fn.bufnr(path)
+  if buf ~= -1 and vim.bo[buf].modified then
+    error('Save unsaved changes first in ' .. path)
+  end
+  local stat, err, code = uv.fs_lstat(path)
+  if not stat and code == 'ENOENT' then
+    return { path = path, lines = {}, newline = '\n' }
+  end
+  assert(stat, err)
+  assert(stat.type == 'file', 'Expected a regular file at ' .. path)
+  local file = assert(io.open(path, 'rb'))
+  local data, read_err = file:read('*a')
+  file:close()
+  assert(data, read_err)
+  local newline = data:find('\r\n', 1, true) and '\r\n' or '\n'
+  local lines = vim.split(data, newline, { plain = true })
+  if lines[#lines] == '' then
+    table.remove(lines)
+  end
+  return { path = path, lines = lines, original = data, newline = newline }
+end
+
+-- Replace only after a complete write next to the destination. On Windows,
+-- renaming across volumes would otherwise require a non-atomic copy.
+local function save(note)
+  local current = read_note(note.path)
+  assert(current.original == note.original, 'File changed during collection: ' .. note.path)
+  local data = table.concat(note.lines, note.newline)
+  if not note.original or note.original == '' or vim.endswith(note.original, '\n') then
+    data = data .. note.newline
+  end
+  local fd, tmp = uv.fs_mkstemp(note.path .. '.XXXXXX')
+  assert(fd, tmp)
+  local ok, err = pcall(function()
+    local mode = vim.fn.getfperm(note.path)
+    if mode ~= '' then
+      assert(vim.fn.setfperm(tmp, mode) == 1, 'Cannot preserve permissions')
+    end
+    assert(uv.fs_write(fd, data, 0) == #data, 'Incomplete write to ' .. tmp)
+    assert(uv.fs_fsync(fd))
+    assert(uv.fs_close(fd))
+    fd = nil
+    assert(uv.fs_rename(tmp, note.path))
+  end)
+  if not ok then
+    if fd then
+      uv.fs_close(fd)
+    end
+    uv.fs_unlink(tmp)
+    error(err)
+  end
+end
+
+-- Keep the entire top-level block containing each task, including subtasks.
+local function collect_blocks(lines)
+  local blocks, count = {}, 0
+  local first = 1
+  while first <= #lines do
+    local last = first
+    while lines[last + 1] and not lines[last + 1]:match('^%S') do
+      last = last + 1
+    end
+    local block = vim.list_slice(lines, first, last)
+    local found = false
+    for i = first, last do
+      if lines[i]:find('- [ ]', 1, true) then
+        lines[i] = lines[i]:gsub('%- %[ %]', '- [>]')
+        count = count + 1
+        found = true
+      end
+    end
+    if found then
+      table.insert(blocks, block)
+    end
+    first = last + 1
+  end
+  return blocks, count
+end
+
+local function append_blocks(lines, key, blocks)
+  local header = '## ' .. key
+  local pos
+  for i, line in ipairs(lines) do
+    if line == header then
+      pos = i + 1
+      while lines[pos] and not lines[pos]:match('^## .+') do
+        pos = pos + 1
+      end
+      break
+    end
+  end
+  if not pos then
+    vim.list_extend(lines, { '', header })
+    pos = #lines + 1
+  end
+  local additions = {}
+  for _, block in ipairs(blocks) do
+    table.insert(additions, '')
+    vim.list_extend(additions, block)
+  end
+  vim.list_extend(additions, vim.list_slice(lines, pos))
+  for i, line in ipairs(additions) do
+    lines[pos + i - 1] = line
+  end
+end
+
+local function collect(dir)
+  local backlog = read_note(vim.fs.joinpath(dir, 'backlog.md'))
+  if #backlog.lines == 0 then
+    backlog.lines = { '# Task Backlog' }
+  end
+  local today = os.date('%Y-%m-%d.md')
+  local names = {}
+  for name, kind in vim.fs.dir(dir) do
+    if kind == 'file' and name:match('%.md$') and name ~= today and name ~= 'backlog.md' then
+      table.insert(names, name)
+    end
+  end
+  table.sort(names, function(a, b)
+    local date = '^%d%d%d%d%-%d%d%-%d%d%.md$'
+    if (a:match(date) ~= nil) == (b:match(date) ~= nil) then
+      return a < b
+    end
+    return a:match(date) ~= nil
+  end)
+
+  local pending, total = {}, 0
+  for _, name in ipairs(names) do
+    local note = read_note(vim.fs.joinpath(dir, name))
+    assert(note.original, 'Missing note ' .. name)
+    local blocks, count = collect_blocks(note.lines)
+    if count > 0 then
+      append_blocks(backlog.lines, name:sub(1, -4), blocks)
+      table.insert(pending, note)
+      total = total + count
+    end
+  end
+  if total == 0 then
+    return 0, 0
+  end
+
+  local cache = vim.fs.joinpath(vim.fn.stdpath('cache'), 'dailies', vim.fn.sha256(dir))
+  vim.fn.mkdir(cache, 'p')
+  for _, note in ipairs(pending) do
+    assert(uv.fs_copyfile(note.path, vim.fs.joinpath(cache, vim.fs.basename(note.path))))
+  end
+
+  save(backlog)
+  for _, note in ipairs(pending) do
+    local ok, err = pcall(save, note)
+    if not ok then
+      error('Backlog saved. Check remaining tasks before retrying. ' .. err)
+    end
+  end
+  return total, #pending
+end
+
 function M.collect_tasks()
-  -- Get the directory of the current buffer instead of cwd
-  local current_file = vim.api.nvim_buf_get_name(0)
-  if current_file == '' then
+  local path = vim.api.nvim_buf_get_name(0)
+  if path == '' then
     vim.notify('No file in current buffer', vim.log.levels.WARN)
     return
   end
-
-  local current_dir = vim.fn.fnamemodify(current_file, ':h')
-  local cache_dir = vim.fs.joinpath(vim.fn.stdpath('cache'), 'dailies')
-
-  -- Create cache directory if it doesn't exist
-  vim.fn.mkdir(cache_dir, 'p')
-
-  -- Get today's date to exclude it
-  local today = os.date('%Y-%m-%d') .. '.md'
-
-  -- Find all .md files in current buffer's directory
-  -- Use vim.fn.glob with proper path joining for cross-platform compatibility
-  local glob_pattern = vim.fs.joinpath(current_dir, '*.md')
-  local all_files = vim.fn.glob(glob_pattern, false, true)
-
-  local files_to_process = {}
-
-  for _, filepath in ipairs(all_files) do
-    local filename = vim.fn.fnamemodify(filepath, ':t')
-    if filename ~= today and filename ~= 'backlog.md' then
-      table.insert(files_to_process, filepath)
-    end
-  end
-
-  if #files_to_process == 0 then
-    vim.notify(
-      'No files to process in current directory (excluding today)',
-      vim.log.levels.WARN
-    )
+  local ok, count, files = pcall(collect, vim.fs.dirname(path))
+  if not ok then
+    vim.notify(count, vim.log.levels.ERROR)
     return
   end
-
-  local collected_tasks = {}
-  local processed_files = 0
-  local total_tasks = 0
-
-  -- Process each file
-  for _, filepath in ipairs(files_to_process) do
-    local filename = vim.fn.fnamemodify(filepath, ':t')
-    -- Try to extract date from filename, otherwise use filename without extension
-    local file_key = filename:match('^(%d%d%d%d%-%d%d%-%d%d)%.md$')
-        or filename:match('^(.+)%.md$')
-        or filename
-
-    local success, tasks_found =
-        pcall(process_file, filepath, file_key, cache_dir, collected_tasks)
-    if not success then
-      vim.notify(
-        'Error processing ' .. filename .. ': ' .. tasks_found,
-        vim.log.levels.ERROR
-      )
-      return
-    end
-
-    if tasks_found > 0 then
-      processed_files = processed_files + 1
-      total_tasks = total_tasks + tasks_found
-    end
-  end
-
-  -- Write to backlog if we found tasks
-  if total_tasks > 0 then
-    local success, err = pcall(write_to_backlog, collected_tasks)
-    if not success then
-      vim.notify('Error writing to backlog: ' .. err, vim.log.levels.ERROR)
-      return
-    end
-  end
-
-  -- Show summary
-  vim.notify(
-    string.format(
-      'Collected %d tasks from %d files in %s (excluding today)',
-      total_tasks,
-      processed_files,
-      vim.fn.fnamemodify(current_dir, ':t')
-    ),
-    vim.log.levels.INFO
-  )
-end
-
--- Process a single file (updated to handle full file paths)
-function process_file(filepath, file_key, cache_dir, collected_tasks)
-  -- Read file content
-  local lines = {}
-  local file = io.open(filepath, 'r')
-  if not file then
-    error('Could not read file: ' .. filepath)
-  end
-
-  for line in file:lines() do
-    table.insert(lines, line)
-  end
-  file:close()
-
-  if #lines == 0 then
-    return 0
-  end
-
-  -- Create backup using proper path joining
-  local filename = vim.fn.fnamemodify(filepath, ':t')
-  local backup_path = vim.fs.joinpath(cache_dir, filename)
-  local backup_file = io.open(backup_path, 'w')
-  if not backup_file then
-    error('Could not create backup file: ' .. backup_path)
-  end
-
-  for _, line in ipairs(lines) do
-    backup_file:write(line .. '\n')
-  end
-  backup_file:close()
-
-  -- Find and process tasks
-  local modified = false
-  local tasks_found = 0
-
-  for i, line in ipairs(lines) do
-    -- Check for uncompleted task with empty brackets only
-    if line:match('%- %[ %]') then
-      tasks_found = tasks_found + 1
-
-      -- Extract context
-      local context_start = find_context_start(lines, i)
-      local context_end = find_context_end(lines, i)
-
-      -- Extract context lines
-      local context_lines = {}
-      for j = context_start, context_end do
-        table.insert(context_lines, lines[j])
-      end
-
-      -- Store context for this file_key
-      if not collected_tasks[file_key] then
-        collected_tasks[file_key] = {}
-      end
-      table.insert(collected_tasks[file_key], context_lines)
-
-      -- Mark ALL tasks within the context as processed
-      for j = context_start, context_end do
-        if lines[j]:match('%- %[ %]') then
-          lines[j] = lines[j]:gsub('%- %[ %]', '- [>]')
-          modified = true
-        end
-      end
-    end
-  end
-
-  -- Write modified file if we found tasks
-  if modified then
-    local file = io.open(filepath, 'w')
-    if not file then
-      error('Could not write to file: ' .. filepath)
-    end
-
-    for _, line in ipairs(lines) do
-      file:write(line .. '\n')
-    end
-    file:close()
-  end
-
-  return tasks_found
-end
-
--- Find the start of context (walk up to 0 indentation or start of file)
-function find_context_start(lines, task_line)
-  for i = task_line, 1, -1 do
-    local line = lines[i]
-    -- Check if line is not empty/whitespace and starts at column 1
-    if line:match('^%S') then
-      return i
-    end
-  end
-  return 1 -- Start of file
-end
-
--- Find the end of context (walk down to 0 indentation, not inclusive, or end of file)
-function find_context_end(lines, task_line)
-  for i = task_line + 1, #lines do
-    local line = lines[i]
-    -- Check if line is not empty/whitespace and starts at column 1
-    if line:match('^%S') then
-      return i - 1 -- Not inclusive
-    end
-  end
-  return #lines -- End of file
-end
-
--- Write contexts to backlog file (updated to handle non-date keys)
-function write_to_backlog(collected_tasks)
-  -- Get backlog path in the same directory as current buffer
-  local current_file = vim.api.nvim_buf_get_name(0)
-  local current_dir = vim.fn.fnamemodify(current_file, ':h')
-  local backlog_path = vim.fs.joinpath(current_dir, 'backlog.md')
-
-  -- Sort keys (dates first, then alphabetical for other files)
-  local sorted_keys = {}
-  for key, _ in pairs(collected_tasks) do
-    table.insert(sorted_keys, key)
-  end
-
-  table.sort(sorted_keys, function(a, b)
-    local a_is_date = a:match('^%d%d%d%d%-%d%d%-%d%d$')
-    local b_is_date = b:match('^%d%d%d%d%-%d%d%-%d%d$')
-
-    if a_is_date and b_is_date then
-      return a < b -- Sort dates chronologically
-    elseif a_is_date and not b_is_date then
-      return true  -- Dates come first
-    elseif not a_is_date and b_is_date then
-      return false -- Dates come first
-    else
-      return a < b -- Sort non-dates alphabetically
-    end
-  end)
-
-  -- Read existing backlog content
-  local existing_content = {}
-  local existing_keys = {}
-
-  local backlog_file = io.open(backlog_path, 'r')
-  if backlog_file then
-    for line in backlog_file:lines() do
-      table.insert(existing_content, line)
-      -- Track existing headers (both date and non-date)
-      local key_match = line:match('^## (.+)$')
-      if key_match then
-        existing_keys[key_match] = #existing_content
-      end
-    end
-    backlog_file:close()
-  end
-
-  -- Prepare final content
-  local final_content = {}
-
-  if #existing_content == 0 then
-    -- Create new backlog file
-    table.insert(final_content, '# Task Backlog')
-    table.insert(final_content, '')
-  else
-    -- Copy existing content
-    for _, line in ipairs(existing_content) do
-      table.insert(final_content, line)
-    end
-  end
-
-  -- Add new tasks
-  for _, key in ipairs(sorted_keys) do
-    if existing_keys[key] then
-      -- Find insertion point after existing section
-      local insert_pos = #final_content + 1
-      for j = existing_keys[key] + 1, #final_content do
-        if final_content[j]:match('^## .+$') then
-          insert_pos = j
-          break
-        end
-      end
-
-      -- Insert tasks at the end of this section
-      for _, context in ipairs(collected_tasks[key]) do
-        table.insert(final_content, insert_pos, '')
-        insert_pos = insert_pos + 1
-        for _, context_line in ipairs(context) do
-          table.insert(final_content, insert_pos, context_line)
-          insert_pos = insert_pos + 1
-        end
-      end
-    else
-      -- Add new section at the end
-      table.insert(final_content, '')
-      table.insert(final_content, '## ' .. key)
-      table.insert(final_content, '')
-      for _, context in ipairs(collected_tasks[key]) do
-        for _, context_line in ipairs(context) do
-          table.insert(final_content, context_line)
-        end
-      end
-    end
-  end
-
-  -- Write final content
-  local file = io.open(backlog_path, 'w')
-  if not file then
-    error('Could not write to backlog file: ' .. backlog_path)
-  end
-
-  for _, line in ipairs(final_content) do
-    file:write(line .. '\n')
-  end
-  file:close()
+  vim.notify(('Collected %d tasks from %d files'):format(count, files))
 end
 
 return M
