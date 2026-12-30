@@ -3,6 +3,10 @@
 ---@author Reinaldo Molina <me at molina mail dot com>
 ---@license MIT
 
+if vim.fn.has('nvim-0.12') == 0 then
+  error('This configuration requires Neovim 0.12 or newer')
+end
+
 local home = vim.uv.os_homedir()
 local data_folders = { [[/sessions]] }
 local cache_folders = { [[/backup]], [[/undo]] }
@@ -26,14 +30,6 @@ local function set_globals()
   vim.g.loaded_ruby_provider = 0
   vim.g.loaded_perl_provider = 0
   vim.g.loaded_node_provider = 0
-
-  if vim.fn.has('nvim-0.8') == 0 then
-    -- https://github.com/neovim/neovim/issues/14090#issuecomment-1237820552
-    vim.g.ts_highlight_lua = true
-    -- Disable filetypes.vim and enable filetypes.lua
-    vim.g.did_load_filetypes = 0
-    vim.g.do_filetype_lua = 1
-  end
 
   vim.g.std_config_path = vim.fn.stdpath('config')
   vim.g.std_data_path = vim.fn.stdpath('data')

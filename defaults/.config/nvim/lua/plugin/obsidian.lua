@@ -599,12 +599,12 @@ function M.find_daily_notes()
   builtin.find_files({
     prompt_title = "Today's Daily Notes",
     search_dirs = { projects_path },
-    find_command = vim.tbl_flatten({
+    find_command = {
       'rg',
       '--files',
       '--glob',
       '*' .. date_suffix .. '.md',
-    }),
+    },
   })
 end
 

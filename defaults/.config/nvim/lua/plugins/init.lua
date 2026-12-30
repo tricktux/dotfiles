@@ -250,33 +250,6 @@ local p = {
     cmd = { 'CsvViewEnable', 'CsvViewDisable', 'CsvViewToggle' },
   },
   {
-    'b3nj5m1n/kommentary',
-    enabled = vim.fn.has('nvim-0.10') <= 0,
-    keys = {
-      {
-        '<plug>comment_line',
-        '<plug>kommentary_line_default',
-        desc = 'kommentary_line_default',
-      },
-      {
-        '<bs>',
-        '<Plug>kommentary_visual_default<C-c>',
-        mode = { 'x', 'v' },
-        desc = 'kommentary_line_visual',
-      },
-    },
-    init = function()
-      vim.g.kommentary_create_default_mappings = false
-    end,
-    config = function()
-      local config = require('kommentary.config')
-      config.configure_language('dosini', {
-        single_line_comment_string = ';',
-        prefer_single_line_comments = true,
-      })
-    end,
-  },
-  {
     'folke/zen-mode.nvim',
     keys = {
       {

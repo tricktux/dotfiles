@@ -109,12 +109,10 @@ function M:setup()
   -- Coming from lazyvim
   vim.opt.laststatus = 3
 
-  if vim.fn.has('nvim-0.9.0') >= 1 then
-    vim.opt.splitkeep = 'cursor'
-    vim.opt.shortmess:append('C')
-  end
+  vim.opt.splitkeep = 'cursor'
+  vim.opt.shortmess:append('C')
 
-  local diffopt = {
+  vim.opt.diffopt = {
     'internal',
     'filler',
     'closeoff',
@@ -122,14 +120,10 @@ function M:setup()
     'algorithm:histogram',
     'context:999999',
     'foldcolumn:0',
+    'indent-heuristic',
+    'linematch:40',
+    'inline:word',
   }
-  if vim.fn.has('nvim-0.9') == 1 then
-    vim.list_extend(diffopt, { 'indent-heuristic', 'linematch:40' })
-  end
-  if vim.fn.has('nvim-0.12') == 1 then
-    table.insert(diffopt, 'inline:word')
-  end
-  vim.opt.diffopt = diffopt
 
   -- fold
   vim.o.foldtext = ''
