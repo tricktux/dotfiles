@@ -237,21 +237,8 @@ local function get_msbuild()
 end
 
 local function setup()
-  -- See here for configuring builtins
-  -- https://github.com/jose-elias-alvarez/null-ls.nvim/blob/main/doc/BUILTIN_CONFIG.md
-  -- See here for list of builtins
-  -- https://github.com/jose-elias-alvarez/null-ls.nvim/blob/main/doc/BUILTINS.md
   local null = require('null-ls')
-  local sources = {
-    -- null.builtins.diagnostics.editorconfig_checker,
-    --[[  null.builtins.diagnostics.editorconfig_checker,
-    null.builtins.formatting.trim_newlines.with({
-      disabled_filetypes = { "rust" }, -- use rustfmt
-    }),
-    null.builtins.formatting.trim_whitespace.with({
-      disabled_filetypes = { "rust" }, -- use rustfmt
-    }), ]]
-  }
+  local sources = {}
   if vim.fn.executable('vale') > 0 then
     -- Initially run 'vale sync' to download style paths
     -- Check config with 'vale ls-config'
@@ -273,16 +260,7 @@ local function setup()
   if vim.fn.executable('trivy') > 0 then
     table.insert(sources, null.builtins.diagnostics.trivy)
   end
-  if vim.fn.executable('nixpkgs-fmt') > 0 then
-    table.insert(sources, null.builtins.formatting.nixpkgs_fmt)
-  end
   if vim.fn.executable('markdownlint') > 0 then
-    table.insert(
-      sources,
-      null.builtins.formatting.markdownlint.with({
-        extra_filetypes = { 'text' },
-      })
-    )
     table.insert(
       sources,
       null.builtins.diagnostics.markdownlint.with({
@@ -301,58 +279,17 @@ local function setup()
       })
     )
   end
-  if vim.fn.executable('prettierd') > 0 then
-    table.insert(sources, null.builtins.formatting.prettierd)
-  elseif vim.fn.executable('prettier') > 0 then
-    table.insert(sources, null.builtins.formatting.prettier)
-  end
   if vim.fn.executable('codespell') > 0 then
     table.insert(sources, null.builtins.diagnostics.codespell)
   end
   if vim.fn.executable('mypy') > 0 then
     table.insert(sources, null.builtins.diagnostics.mypy)
   end
-  if vim.fn.executable('isort') > 0 then
-    table.insert(sources, null.builtins.formatting.isort)
-  end
-  if vim.fn.executable('black') > 0 then
-    table.insert(sources, null.builtins.formatting.black)
-  end
   if vim.fn.executable('pylint') > 0 then
     table.insert(sources, null.builtins.diagnostics.pylint)
   end
-  if vim.fn.executable('stylua') > 0 then
-    table.insert(
-      sources,
-      null.builtins.formatting.stylua.with({
-        cwd = function(params)
-          return vim.fs.dirname(params.bufname)
-        end,
-      })
-    )
-  end
-  if vim.fn.executable('shfmt') > 0 then
-    table.insert(sources, null.builtins.formatting.shfmt)
-  end
   if vim.fn.executable('cmake-lint') > 0 then
     table.insert(sources, null.builtins.diagnostics.cmake_lint)
-  end
-  if vim.fn.executable('gersemi') > 0 then
-    table.insert(sources, null.builtins.formatting.gersemi)
-  end
-  if vim.fn.executable('cmake-check') > 0 then
-    table.insert(sources, null.builtins.formatting.cmake_check)
-  end
-  if vim.fn.executable('cmake-format') > 0 then
-    table.insert(sources, null.builtins.formatting.cmake_format)
-  end
-  if vim.fn.executable('clang-format') > 0 then
-    table.insert(
-      sources,
-      null.builtins.formatting.clang_format.with({
-        extra_args = { '-style=file', '-fallback-style="LLVM"' },
-      })
-    )
   end
   if vim.fn.executable('statix') > 0 then
     table.insert(sources, null.builtins.diagnostics.statix)

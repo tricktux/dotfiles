@@ -495,6 +495,9 @@ local function unix_os_mappings()
 end
 
 function M:setup()
+  vks({ 'n', 'x' }, '<plug>format_code', function()
+    require('conform').format({ async = true })
+  end, { desc = 'Format buffer or selection' })
   self:keymaps_sets(self.plug)
   if utl.has_win then
     windows_os_mappings()

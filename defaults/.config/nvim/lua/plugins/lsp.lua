@@ -90,11 +90,6 @@ function M.set_lsp_mappings(bufnr)
     h = { lsp.buf.hover, 'lsp_hover' },
   }
 
-  -- Set some keybinds conditional on server capabilities
-  vks({ 'n', 'v' }, '<plug>format_code', function()
-    lsp.buf.format({ async = true, timeout_ms = 5000 })
-  end, { silent = true, buffer = bufnr, desc = 'formatting' })
-
   map.keymaps_set(mappings, 'n', opts, prefix)
   require('plugin.telescope').set_lsp_mappings(bufnr)
 
