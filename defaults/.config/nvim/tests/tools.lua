@@ -90,6 +90,36 @@ local function buffer_paths()
 end
 buffer_paths()
 
+local function selection(cancel)
+  local source = api.nvim_get_current_buf()
+  local items = { { name = 'alpha' }, { name = 'beta' } }
+  local calls = 0
+  require('plugin.telescope').select(items, {
+    format_item = function(item) return item.name end,
+  }, function(item, index)
+    assert(api.nvim_get_current_buf() == source)
+    if cancel then
+      assert(item == nil and index == nil)
+    else
+      assert(item == items[2] and index == 2)
+    end
+    calls = calls + 1
+  end)
+  local prompt = api.nvim_get_current_buf()
+  local picker = state.get_current_picker(prompt)
+  keys('<Esc>') -- Drain Telescope's queued start-insert key in headless mode.
+  picker:set_prompt('beta')
+  assert(vim.wait(1000, function()
+    local entry = state.get_selected_entry()
+    return entry and entry.display == 'beta'
+  end))
+  local actions = require('telescope.actions')
+  if cancel then actions.close(prompt) else actions.select_default(prompt) end
+  assert(vim.wait(1000, function() return calls == 1 end))
+end
+selection(false)
+selection(true)
+
 -- Record dispatch without running any external formatter or linter.
 local conform = require('conform')
 conform.setup(require('plugins.conform').opts)

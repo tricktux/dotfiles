@@ -246,6 +246,7 @@ function M:setup()
   }
 
   ts.setup(config)
+  vim.ui.select = tl.select
   ts.load_extension('frecency')
   self:set_mappings()
 end

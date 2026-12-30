@@ -3,6 +3,41 @@ local utl = require('utils.utils')
 
 local M = {}
 
+-- Keep one-shot choices out of the picker history. A callback can edit the
+-- original buffer, so run it only once the prompt has closed.
+function M.select(items, opts, on_choice)
+  opts = opts or {}
+  local format = opts.format_item or tostring
+  local theme = require('telescope.themes').get_dropdown({ cache_picker = false })
+  require('telescope.pickers').new(theme, {
+    prompt_title = (opts.prompt or 'Select one'):gsub('[\r\n]+', ' '),
+    finder = require('telescope.finders').new_table({
+      results = items,
+      entry_maker = function(item)
+        local label = format(item):gsub('[\r\n]+', ' ')
+        return { value = item, display = label, ordinal = label }
+      end,
+    }),
+    sorter = require('telescope.config').values.generic_sorter(theme),
+    attach_mappings = function(prompt)
+      local index
+      vim.api.nvim_create_autocmd('BufWipeout', {
+        buffer = prompt,
+        once = true,
+        callback = function()
+          vim.schedule(function() on_choice(items[index], index) end)
+        end,
+      })
+      require('telescope.actions.set').select:replace(function()
+        local entry = require('telescope.actions.state').get_selected_entry()
+        index = entry and entry.index
+        require('telescope.actions').close(prompt)
+      end)
+      return true
+    end,
+  }):find()
+end
+
 local function with_ignore_file(cmd)
   local dir = utl.has_win and vim.env.APPDATA or vim.fs.joinpath(vim.uv.os_homedir(), '.config')
   local path = vim.fs.joinpath(dir, 'ignore-file')
