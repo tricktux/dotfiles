@@ -32,8 +32,10 @@ nnoremap <leader>dg :Gdb<cr>
 nnoremap <leader>da :Asm<cr>
 nnoremap <leader>dq :call TermDebugSendCommand('quit')<cr>
 
-" Others
-silent! packadd! comment
+" Neovim already supplies gc and EditorConfig in its default runtime.
+if !has('nvim')
+  silent! packadd! comment
+  silent! packadd! editorconfig
+endif
 nmap <bs> gcc
 xmap <bs> gc
-silent! packadd! editorconfig
