@@ -82,7 +82,7 @@ M.setup = function()
   api.nvim_create_autocmd('FileType', {
     callback = function()
       opt.set_text_settings()
-      vim.opt.formatoptions:remove('tc')
+      vim.opt_local.formatoptions:remove({ 't', 'c' })
     end,
     pattern = 'tex',
     desc = 'Better settings for tex',
@@ -110,7 +110,7 @@ M.setup = function()
   })
   api.nvim_create_autocmd('FileType', {
     callback = function()
-      vim.opt.textwidth = 120
+      vim.opt_local.textwidth = 120
     end,
     pattern = 'zig',
     desc = 'Zig has very long lines',
@@ -118,7 +118,7 @@ M.setup = function()
   })
   api.nvim_create_autocmd('FileType', {
     callback = function()
-      vim.opt.textwidth = 72
+      vim.opt_local.textwidth = 72
     end,
     pattern = 'mail',
     desc = 'Better settings for mail',
@@ -126,8 +126,8 @@ M.setup = function()
   })
   api.nvim_create_autocmd('FileType', {
     callback = function()
-      vim.opt.tabstop = 2
-      vim.opt.shiftwidth = 2
+      vim.opt_local.tabstop = 2
+      vim.opt_local.shiftwidth = 2
     end,
     pattern = { 'json' },
     desc = 'Better settings for json',
@@ -136,8 +136,8 @@ M.setup = function()
   api.nvim_create_autocmd('FileType', {
     callback = function()
       local tab = vim.fn.has('unix') > 0 and 2 or 4
-      vim.opt.tabstop = tab
-      vim.opt.shiftwidth = tab
+      vim.opt_local.tabstop = tab
+      vim.opt_local.shiftwidth = tab
     end,
     pattern = { 'c', 'cpp' },
     desc = 'Better settings for c',
@@ -156,14 +156,6 @@ M.setup = function()
   })
 
   id = api.nvim_create_augroup('Buf', { clear = true })
-  vim.api.nvim_create_autocmd('BufEnter', {
-    pattern = { '*.md' },
-    group = id,
-    desc = 'Set text settings',
-    callback = function()
-      opt.set_text_settings()
-    end, -- Call the function we defined
-  })
   vim.api.nvim_create_autocmd('BufEnter', {
     group = id,
     desc = 'Set winbar',

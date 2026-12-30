@@ -12,11 +12,13 @@ if vim.fn.executable('pandoc') > 0 then
   vim.keymap.set(
     'n',
     '<plug>make',
-    '<cmd>make! html --embed-resources --standalone<cr>'
+    '<cmd>make! html --embed-resources --standalone<cr>',
+    { buffer = true }
   )
   vim.keymap.set(
     'n',
     '<localleader>k',
-    '<cmd>make! html -t revealjs --embed-resources --standalone<cr>'
+    '<cmd>make! html -t revealjs --embed-resources --standalone<cr>',
+    { buffer = true }
   )
 end

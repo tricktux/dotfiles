@@ -29,6 +29,6 @@ local function repl()
   u.term.exec(cmd)
 end
 
-local o = { desc = 'terminal_send_file' }
+local o = { buffer = true, desc = 'terminal_send_file' }
 vks('n', '<plug>terminal_send_file', repl, o)
-vks('n', '<plug>make_file', '<cmd>make<cr>', { desc = 'make_file' })
+vks('n', '<plug>make_file', '<cmd>make<cr>', { buffer = true, desc = 'make_file' })

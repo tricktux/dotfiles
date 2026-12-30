@@ -31,10 +31,10 @@ end
 if vim.g.no_plugin_maps == nil and vim.g.no_quarto_maps == nil then
   local vks = vim.keymap.set
   if vim.fn.executable('quarto') > 0 then
-    vks('n', '<plug>preview', preview, { desc = 'quarto-preview' })
+    vks('n', '<plug>preview', preview, { buffer = true, desc = 'quarto-preview' })
     vks('n', '<plug>make_file', function()
       render('html')
-    end, { desc = 'quarto-render-html' })
+    end, { buffer = true, desc = 'quarto-render-html' })
   else
     vim.api.nvim_err_writeln(
       'Quarto not found. Install it with: `paru -Syu quarto-cli-bin` or npm install -g @quarto/cli'
