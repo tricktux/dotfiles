@@ -1,6 +1,13 @@
 return {
   'L3MON4D3/LuaSnip',
   event = 'InsertEnter',
+  keys = {
+    {
+      '<leader>jS',
+      function() require('plugin.snippets').pick() end,
+      desc = 'Browse and insert snippets',
+    },
+  },
   dependencies = {
     'rafamadriz/friendly-snippets',
   },
