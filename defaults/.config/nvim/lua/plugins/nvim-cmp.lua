@@ -1,5 +1,3 @@
-local utl = require('utils.utils')
-
 local M = {}
 
 function M:setup()
@@ -12,14 +10,14 @@ function M:setup()
     { name = 'codeium' },
     { name = 'nvim_lsp' },
     { name = 'nvim_lua' },
-    { name = 'buffer', keyword_length = 3 },
     { name = 'luasnip' },
+    { name = 'buffer', keyword_length = 3 },
     { name = 'calc' },
     { name = 'path' },
   }
 
   local cmp = require('cmp')
-  local luasnip = require 'luasnip'
+  local luasnip = require('luasnip')
   cmp.setup({
     snippet = {
       expand = function(args)
@@ -56,23 +54,32 @@ function M:setup()
       --  Generally you don't need this, because nvim-cmp will display
       --  completions whenever it has completion options available.
       ['<c-Space>'] = cmp.mapping.complete {},
-      ['<c-l>'] = cmp.mapping(function()
+      ['<c-l>'] = cmp.mapping(function(fallback)
         if luasnip.expand_or_locally_jumpable() then
           luasnip.expand_or_jump()
+        else
+          fallback()
         end
       end, { 'i', 's' }),
-      ['<c-h>'] = cmp.mapping(function()
+      ['<c-h>'] = cmp.mapping(function(fallback)
         if luasnip.locally_jumpable(-1) then
           luasnip.jump(-1)
+        else
+          fallback()
         end
       end, { 'i', 's' }),
-      ['<c-;>'] = cmp.mapping(function()
-        require('luasnip.extras.select_choice')()
+      ['<c-;>'] = cmp.mapping(function(fallback)
+        if luasnip.choice_active() then
+          require('luasnip.extras.select_choice')()
+        else
+          fallback()
+        end
       end, { 'i', 's' }),
     },
     sources = sources,
     formatting = {
-      format = function(_, item)
+      format = function(entry, item)
+        if entry.source.name == 'luasnip' then item.menu = '[Snip]' end
         local icons = require('utils.utils').icons.kinds
         if icons[item.kind] then
           item.kind = icons[item.kind] .. item.kind
@@ -107,6 +114,7 @@ return {
   {
     'hrsh7th/nvim-cmp',
     version = false, -- last release is way too old
+    dependencies = { 'L3MON4D3/LuaSnip' },
     event = 'InsertEnter',
     config = function()
       M:setup()
