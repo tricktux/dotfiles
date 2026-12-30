@@ -34,4 +34,26 @@ M.cycle_logs = function()
   os.rename(filename, new_name)
 end
 
+function M.setup()
+  M.cycle_logs()
+  vim.api.nvim_create_user_command('FiletypeInfo', function()
+    local path = vim.api.nvim_buf_get_name(0)
+    local clangd = vim.lsp.config.clangd
+    vim.print({
+      file = path,
+      detected = vim.filetype.match({ filename = path, buf = 0 }),
+      current = vim.bo.filetype,
+      last_set = vim.fn.execute('verbose setlocal filetype?'),
+      clients = vim.tbl_map(function(client)
+        return client.name
+      end, vim.lsp.get_clients({ bufnr = 0 })),
+      clangd_enabled = vim.lsp.is_enabled('clangd'),
+      clangd_filetypes = clangd and (clangd.filetypes or 'ALL'),
+      project_files = vim.fs.find({ '.nvim.lua', '.nvimrc', '.exrc' }, {
+        upward = true, type = 'file', limit = math.huge,
+      }),
+    })
+  end, { desc = 'Inspect filetype detection, project files and attached clients' })
+end
+
 return M

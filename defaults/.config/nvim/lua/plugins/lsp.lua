@@ -1,62 +1,24 @@
-local utl = require('utils.utils')
 local vks = vim.keymap.set
 local map = require('mappings')
 
 local M = {}
 
+-- Mason enables its installed servers. Also support tools installed on PATH.
 local servers = {
-  clangd = vim.fn.executable('clangd'),
-  rust = vim.fn.executable('rust-analyzer'),
-  ruff = vim.fn.executable('ruff-lsp'),
-  pyright = vim.fn.executable('pyright-langserver'),
-  omnisharp = vim.fn.executable('omnisharp'),
-  zls = vim.fn.executable('zls'),
+  clangd = 'clangd',
+  rust_analyzer = 'rust-analyzer',
+  ruff = 'ruff',
+  pyright = 'pyright-langserver',
+  omnisharp = 'omnisharp',
+  zls = 'zls',
 }
 
-local activate = false
-
-for _, v in pairs(servers) do
-  if v then
-    activate = true
-    break
-  end
-end
-
-if activate == false then
-  return {}
-end
-
-local function do_buffer_clients_support_method(bufnr, capability)
-  local clients = vim.lsp.get_clients({ bufnr = bufnr })
-
-  for _, client in pairs(clients) do
-    local supports = false
-    if vim.fn.has 'nvim-0.11' == 1 then
-      supports = client:supports_method(capability, bufnr)
-    else
-      supports = client.supports_method(capability, { bufnr = bufnr })
-    end
-    if supports then
-      return true
-    end
-  end
-  return false
-end
-
-local function set_lsp_options(client_id, bufnr)
-  if client_id == nil or bufnr == nil then
-    return
-  end
-  vim.bo[bufnr].formatexpr = 'v:lua.vim.lsp.formatexpr'
-  vim.bo[bufnr].omnifunc = ''
-  local dp = client_id.server_capabilities.definitionProvider
-  if dp then
-    vim.bo[bufnr].tagfunc = 'v:lua.vim.lsp.tagfunc'
-  end
+local function supports(bufnr, method)
+  return #vim.lsp.get_clients({ bufnr = bufnr, method = method }) > 0
 end
 
 function M.set_lsp_mappings(bufnr)
-  local opts = { silent = true, buffer = true }
+  local opts = { silent = true, buffer = bufnr }
   local prefix = '<localleader>l'
   local lprefix = '<leader>l'
   local lsp = vim.lsp
@@ -84,7 +46,11 @@ function M.set_lsp_mappings(bufnr)
     H = { lsp.buf.signature_help, 'signature_help' },
     D = { lsp.buf.type_definition, 'type_definition' },
     r = { lsp.buf.references, 'references' },
-    S = { lsp.stop_client, 'stop_client' },
+    S = { function()
+      for _, client in ipairs(lsp.get_clients({ bufnr = bufnr })) do
+        client:stop()
+      end
+    end, 'stop_client' },
     n = { vim.diagnostic.open_float, 'show_line_diagnostics' },
     a = { vim.lsp.buf.code_action, 'code_action' },
     t = { '<cmd>LspRestart<cr>', 'lsp_restart' },
@@ -96,10 +62,10 @@ function M.set_lsp_mappings(bufnr)
   -- Override default mappings with lsp intelligent analougous
   prefix = ']l'
   opts.desc = 'diagnostic_next'
-  vks('n', prefix, diag.goto_next, opts)
+  vks('n', prefix, function() diag.jump({ count = 1 }) end, opts)
   prefix = '[l'
   opts.desc = 'diagnostic_prev'
-  vks('n', prefix, diag.goto_prev, opts)
+  vks('n', prefix, function() diag.jump({ count = -1 }) end, opts)
   prefix = '<localleader>'
   mappings = {
     D = {
@@ -127,140 +93,112 @@ function M.set_lsp_mappings(bufnr)
   -- Set some keybinds conditional on server capabilities
   vks({ 'n', 'v' }, '<plug>format_code', function()
     lsp.buf.format({ async = true, timeout_ms = 5000 })
-  end, { silent = true, buffer = true, desc = 'formatting' })
+  end, { silent = true, buffer = bufnr, desc = 'formatting' })
 
   map.keymaps_set(mappings, 'n', opts, prefix)
   require('plugin.telescope').set_lsp_mappings(bufnr)
 
   local hov_ok, hov = pcall(require, 'pretty_hover')
   if hov_ok then
-    vks('n', '<localleader>h', hov.hover, { silent = true, buffer = true })
+    vks('n', '<localleader>h', hov.hover, { silent = true, buffer = bufnr })
   end
   local trbl_ok, trbl = pcall(require, 'trouble')
   if trbl_ok then
     vks('n', '<s-u>', function()
-      trbl.toggle('document_diagnostics')
-    end, { silent = true, buffer = true })
+      trbl.toggle({ mode = 'diagnostics', filter = { buf = 0 } })
+    end, { silent = true, buffer = bufnr })
   end
 end
 
--- Abstract function that allows you to hook and set settings on a buffer that
--- has lsp server support
-function M.setup_lsp_attach()
-  local la = vim.api.nvim_create_augroup('lsp-attach', { clear = true })
-  local lh = vim.api.nvim_create_augroup('lsp-highlight', { clear = true })
-  local ld = vim.api.nvim_create_augroup('lsp-detach', { clear = true })
-
-  -- LspDetach
-  vim.api.nvim_create_autocmd({ 'LspDetach' }, {
-    callback = function(au)
-      vim.cmd('setlocal tagfunc< omnifunc< formatexpr<')
-      vim.lsp.buf.clear_references()
-      vim.api.nvim_clear_autocmds { group = lh, buffer = au.buf }
-    end,
-    desc = 'LSP detach from buffer',
-    group = ld,
+local function update_highlights(buf, group)
+  vim.api.nvim_clear_autocmds({ group = group, buffer = buf })
+  if not supports(buf, 'textDocument/documentHighlight') then
+    return
+  end
+  vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
+    callback = vim.lsp.buf.document_highlight,
+    buffer = buf,
+    group = group,
   })
-
-  -- LspAttach
-  vim.api.nvim_create_autocmd({ 'LspAttach' }, {
-    callback = function(au)
-      local client = vim.lsp.get_client_by_id(au.data.client_id)
-      M.set_lsp_mappings(au.buf)
-      set_lsp_options(client, au.buf)
-
-      local sig_ok, sig = pcall(require, 'lsp_signature')
-      if sig_ok then
-        sig.on_attach()
-      end
-
-      -- folds
-      if
-        not vim.wo.diff
-        and vim.fn.has('nvim-0.10') > 0
-        and do_buffer_clients_support_method(
-          au.buf,
-          'textDocument/foldingRange'
-        )
-      then
-        local win = vim.api.nvim_get_current_win()
-        vim.wo[win][0].foldmethod = 'expr'
-        vim.wo[win][0].foldexpr = 'v:lua.vim.lsp.foldexpr()'
-      end
-
-      -- inlay hints
-      if
-        vim.fn.has('nvim-0.10') > 0
-        and do_buffer_clients_support_method(au.buf, 'textDocument/inlayHint')
-      then
-        vim.lsp.inlay_hint.enable(true, { bufnr = au.buf })
-        local toggle_inlay_hints = function()
-          vim.lsp.inlay_hint.enable(
-            not vim.lsp.inlay_hint.is_enabled { bufnr = au.buf }
-          )
-        end
-        vks(
-          'n',
-          '<leader>ti',
-          toggle_inlay_hints,
-          { silent = true, buffer = true, desc = 'toggle_inlay_hints' }
-        )
-      end
-
-      -- code lens
-      if
-        do_buffer_clients_support_method(au.buf, 'textDocument/codeLens')
-        and vim.lsp.codelens.enable
-      then
-        vim.lsp.codelens.enable(true, { bufnr = au.buf })
-      end
-
-      -- document highlight
-      if
-        do_buffer_clients_support_method(
-          au.buf,
-          'textDocument/documentHighlight'
-        )
-      then
-        vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
-          callback = vim.lsp.buf.document_highlight,
-          buffer = au.buf,
-          desc = 'LSP Document Highlight',
-          group = lh,
-        })
-        vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorHoldI' }, {
-          callback = vim.lsp.buf.clear_references,
-          buffer = au.buf,
-          desc = 'LSP Document Highlight Clear',
-          group = lh,
-        })
-      end
-    end,
-    desc = 'LSP attach to buffer',
-    group = la,
+  vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorMovedI' }, {
+    callback = vim.lsp.buf.clear_references,
+    buffer = buf,
+    group = group,
   })
 end
 
-local function on_clangd_attach(client_id, bufnr)
-  local opts =
-    { silent = true, buffer = bufnr, desc = 'clangd_switch_source_header' }
-  vim.keymap.set(
-    'n',
-    '<localleader>a',
-    [[<cmd>ClangdSwitchSourceHeader<cr>]],
-    opts
-  )
-  opts.desc = 'clangd_switch_source_header'
-  vim.keymap.set(
-    'n',
-    '<localleader>A',
-    [[<cmd>vs<cr><cmd>ClangdSwitchSourceHeader<cr>]],
-    opts
-  )
+function M.setup_lsp_attach()
+  local group = vim.api.nvim_create_augroup('lsp-attach', { clear = true })
+  local highlights = vim.api.nvim_create_augroup('lsp-highlight', { clear = true })
+
+  vim.api.nvim_create_autocmd('LspDetach', {
+    group = group,
+    -- LspDetach runs before the client is removed from the buffer.
+    callback = vim.schedule_wrap(function(event)
+      if vim.api.nvim_buf_is_loaded(event.buf) then
+        update_highlights(event.buf, highlights)
+        if not supports(event.buf, 'textDocument/documentHighlight') then
+          vim.api.nvim_buf_call(event.buf, vim.lsp.buf.clear_references)
+        end
+      end
+    end),
+  })
+
+  vim.api.nvim_create_autocmd('LspAttach', {
+    group = group,
+    callback = function(event)
+      local buf = event.buf
+      local client = vim.lsp.get_client_by_id(event.data.client_id)
+      if not client then
+        return
+      end
+      M.set_lsp_mappings(buf)
+      -- Leave tagfunc and formatexpr to the native capability-aware defaults.
+      vim.bo[buf].omnifunc = ''
+      if client.name == 'clangd' then
+        vks('n', '<localleader>a', '<cmd>LspClangdSwitchSourceHeader<cr>', { buffer = buf })
+        vks('n', '<localleader>A', '<cmd>vs<cr><cmd>LspClangdSwitchSourceHeader<cr>', { buffer = buf })
+      end
+
+      local ok, sig = pcall(require, 'lsp_signature')
+      if ok then
+        sig.on_attach(nil, buf)
+      end
+      if client:supports_method('textDocument/foldingRange', buf) then
+        for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+          if not vim.wo[win].diff then
+            vim.wo[win][0].foldmethod = 'expr'
+            vim.wo[win][0].foldexpr = 'v:lua.vim.lsp.foldexpr()'
+          end
+        end
+      end
+      if client:supports_method('textDocument/inlayHint', buf) then
+        local hints = vim.lsp.inlay_hint
+        local filter = { bufnr = buf }
+        hints.enable(true, filter)
+        vks('n', '<leader>ti', function()
+          hints.enable(not hints.is_enabled(filter), filter)
+        end, { buffer = buf, desc = 'toggle_inlay_hints' })
+      end
+      if client:supports_method('textDocument/codeLens', buf) and vim.lsp.codelens.enable then
+        vim.lsp.codelens.enable(true, { bufnr = buf })
+      end
+      update_highlights(buf, highlights)
+    end,
+  })
 end
 
 function M:config()
   self.setup_lsp_attach()
+  -- A project config supplying only a command must never match all files.
+  vim.lsp.config('clangd', {
+    filetypes = { 'c', 'c.doxygen', 'cpp', 'cpp.doxygen', 'objc', 'objcpp', 'cuda' },
+  })
+  for name, command in pairs(servers) do
+    if vim.fn.executable(command) == 1 and vim.lsp.config[name] then
+      vim.lsp.enable(name)
+    end
+  end
 end
 
 return {
