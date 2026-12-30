@@ -26,6 +26,7 @@ return {
 
     ls.filetype_extend('markdown', { 'text' })
     ls.filetype_extend('bash', { 'sh' })
+    ls.filetype_extend('jsonc', { 'json' })
     -- Personal snippets win exact trigger matches over collection defaults.
     require('luasnip.loaders.from_lua').lazy_load({ default_priority = 1100 })
     require('luasnip.loaders.from_vscode').lazy_load()
