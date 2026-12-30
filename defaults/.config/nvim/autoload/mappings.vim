@@ -205,7 +205,9 @@ function! mappings#Set()
   nnoremap <plug>search_hist_browser q/
 
   " Custom command :F for searching and opening files using fd
-  command! -nargs=1 -complete=customlist,s:FComplete F execute 'edit' <q-args>
+  if !has('nvim')
+    command! -nargs=1 -complete=customlist,s:FComplete F execute 'edit' fnameescape(<q-args>)
+  endif
 
   " Window movement
   " move between windows
@@ -248,9 +250,12 @@ function! mappings#Set()
   xnoremap // y/<C-R>"<cr>
 
   nmap <c-p> <plug>current_folder_file_browser
-  nnoremap <plug>current_folder_file_browser :find<space>
-  if executable('fd')
-    nnoremap <plug>current_folder_file_browser :F<space>
+  if !has('nvim')
+    if executable('fd')
+      nnoremap <plug>current_folder_file_browser :F<space>
+    else
+      nnoremap <plug>current_folder_file_browser :find<space>
+    endif
   endif
   " Buffers Stuff <Leader>b?
   nmap <s-k> <plug>buffer_browser
@@ -399,7 +404,7 @@ endfunction
 " Function to generate file completion using fd
 function! s:FComplete(lead, cmdline, pos)
   " Construct the fd command
-  let l:cmd = 'fd --type f --color=never --hidden --follow --full-path ' . a:lead
+  let l:cmd = 'fd --type f --color=never --hidden --follow --full-path --exclude .git -- ' . shellescape(a:lead)
 
   " Execute fd and store the results
   let l:results = split(system(l:cmd), "\n")

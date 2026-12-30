@@ -1,12 +1,10 @@
 local tl = require('plugin.telescope')
-local utl = require('utils.utils')
 local vks = vim.keymap.set
 local map = require('mappings')
 
 local M = {}
 M.leader_key = 'j'
 
--- Add this function before your dashboard config
 local function telescope_sessions()
   local pickers = require('telescope.pickers')
   local finders = require('telescope.finders')
@@ -68,8 +66,8 @@ local function telescope_sessions()
       sorter = conf.generic_sorter({}),
       attach_mappings = function(prompt_bufnr, map)
         actions.select_default:replace(function()
-          actions.close(prompt_bufnr)
           local selection = action_state.get_selected_entry()
+          actions.close(prompt_bufnr)
           if selection then
             local ok, err = pcall(vim.fn['sessions#LoadFile'], selection.value)
             if not ok then
@@ -87,7 +85,7 @@ local function telescope_sessions()
     :find()
 end
 local function frecency()
-  require 'telescope'.extensions.frecency.frecency {}
+  require('telescope').extensions.frecency.frecency({})
 end
 function M:set_mappings()
   local ts = require('telescope.builtin')
@@ -140,7 +138,11 @@ function M:set_mappings()
     e = { ts.resume, 'resume_picker' },
     [';'] = { ts.command_history, 'command_history' },
     ['/'] = { ts.search_history, 'search_history' },
-    F = { ts.find_files, 'files' }, -- Use c-p
+    F = { ts.find_files, 'files' },
+    G = { ts.live_grep, 'live_grep' },
+    w = { ts.grep_string, 'grep_word' },
+    D = { ts.diagnostics, 'diagnostics' },
+    p = { ts.pickers, 'recent_pickers' },
     h = { ts.help_tags, 'helptags' },
     y = { ts.filetypes, 'filetypes' },
     A = { ts.autocommands, 'autocommands' },
@@ -166,12 +168,13 @@ function M:setup()
   local actions_layout = require('telescope.actions.layout')
 
   local config = {
+    pickers = {
+      git_files = { recurse_submodules = true },
+      find_files = tl.file_options(),
+      buffers = { mappings = { i = { ['<c-b>'] = actions.delete_buffer } } },
+    },
     defaults = {
-      vimgrep_arguments = utl.rg.grep_cmd,
-      pickers = {
-        git_files = { recurse_submodules = true },
-        find_files = { hidden = true },
-      },
+      vimgrep_arguments = tl.grep_command(),
       sorting_strategy = 'ascending',
       scroll_strategy = 'limit',
       layout_strategy = 'flex',
@@ -190,7 +193,6 @@ function M:setup()
           ['<c-k>'] = actions.move_selection_previous,
           ['<esc>'] = actions.close,
           ['<c-c>'] = actions.close,
-          ['<c-b>'] = actions.delete_buffer,
           ['<c-q>'] = function(bufnr)
             actions.smart_send_to_qflist(bufnr)
             actions.open_qflist(bufnr)
@@ -209,8 +211,8 @@ function M:setup()
           ['?'] = actions_generate.which_key({
             name_width = 20, -- typically leads to smaller floats
             max_height = 0.5, -- increase potential maximum height
-            seperator = ' > ', -- change sep between mode, keybind, and name
-            close_with_action = true, -- do not close float on action
+            separator = ' > ', -- change sep between mode, keybind, and name
+            close_with_action = true,
           }),
         },
         n = {
@@ -221,37 +223,30 @@ function M:setup()
           ['?'] = actions_generate.which_key({
             name_width = 30, -- typically leads to smaller floats
             max_height = 0.5, -- increase potential maximum height
-            seperator = ' > ', -- change sep between mode, keybind, and name
-            close_with_action = true, -- do not close float on action
+            separator = ' > ', -- change sep between mode, keybind, and name
+            close_with_action = true,
           }),
         },
       },
     },
     extensions = {
-      fzf = {
-        fuzzy = true, -- false will only do exact matching
-        override_generic_sorter = true, -- override the generic sorter
-        override_file_sorter = true, -- override the file sorter
-        case_mode = 'smart_case', -- or "ignore_case" or "respect_case"
-        -- the default case_mode is "smart_case"
-      },
       frecency = {
-        -- db_root = "home/my_username/path/to/db_root",
         show_scores = true,
         show_unindexed = true,
         ignore_patterns = { '*.git/*', '*/tmp/*' },
-        disable_devicons = vim.g.advanced_plugins > 0 and false or true,
+        disable_devicons = vim.g.advanced_plugins == 0,
         workspaces = {
-          ['conf'] = '$USER/.config',
-          -- ["data"] = "$USER/.local/share",
-          ['project'] = '$USER/Documents',
-          ['wiki'] = '$USER/Documents/wiki',
+          conf = vim.fs.dirname(vim.fn.stdpath('config')),
+          project = vim.fs.joinpath(vim.uv.os_homedir(), 'Documents'),
+          wiki = require('plugin.wiki').path.personal,
+          work = require('plugin.wiki').path.work,
         },
       },
     },
   }
 
   ts.setup(config)
+  ts.load_extension('frecency')
   self:set_mappings()
 end
 
@@ -285,7 +280,8 @@ end
 
 return {
   {
-    'nvim-lua/telescope.nvim',
+    'nvim-telescope/telescope.nvim',
+    cmd = { 'Telescope', 'TelescopeSessions' },
     event = 'VeryLazy',
     config = function()
       -- Create the user command
@@ -305,13 +301,8 @@ return {
       set_telescope_colors()
     end,
     dependencies = {
-      { 'nvim-lua/plenary.nvim' },
+      'nvim-lua/plenary.nvim',
+      'nvim-telescope/telescope-frecency.nvim',
     },
-  },
-  {
-    'nvim-telescope/telescope-frecency.nvim',
-    config = function()
-      require('telescope').load_extension 'frecency'
-    end,
   },
 }

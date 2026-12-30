@@ -105,10 +105,6 @@ end
 M.has_unix = package.config:sub(1, 1) == [[/]]
 M.has_win = package.config:sub(1, 1) == [[\]]
 
-local nix_file = vim.uv.os_homedir() .. [[/.config/ignore-file]]
-local win_file = (os.getenv('APPDATA') or 'nil') .. [[\ignore-file]]
-M.ignore_file = [[--ignore-file=]] .. (M.has_win and win_file or nix_file)
-
 M.zeal = {}
 M.zeal.path = M.has_unix and '/usr/bin/zeal'
   or [["C:\\Program Files (x86)\\Zeal\\Zeal.exe"]]
@@ -154,88 +150,6 @@ M.browser.open_file_async = function(file)
   local cmd = { M.browser.path, file }
   vim.system(cmd, { detach = true })
 end
-
-M.fd = {}
-M.fd.switches = {}
-M.fd.bin = vim.fn.executable('fd') > 0 and 'fd' or 'fdfind'
-M.fd.switches.common = vim
-  .iter({
-    '--color=never',
-    '--hidden',
-    '--follow',
-    '--full-path',
-    M.ignore_file,
-  })
-  :flatten(math.huge)
-  :totable()
-M.fd.switches.file = vim
-  .iter({
-    M.fd.switches.common,
-    '--type=file',
-  })
-  :flatten(math.huge)
-  :totable()
-M.fd.switches.folder = vim
-  .iter({
-    M.fd.switches.common,
-    '--type=directory',
-  })
-  :flatten(math.huge)
-  :totable()
-M.fd.folder_cmd = vim
-  .iter({
-    M.fd.bin,
-    M.fd.switches.folder,
-  })
-  :flatten(math.huge)
-  :totable()
-M.fd.file_cmd = vim
-  .iter({
-    M.fd.bin,
-    M.fd.switches.file,
-  })
-  :flatten(math.huge)
-  :totable()
-M.rg = {}
-M.rg.switches = {}
-M.rg.bin = 'rg'
-M.rg.switches.common = vim
-  .iter({
-    '--vimgrep',
-    '--hidden',
-    '--smart-case',
-    '--follow',
-    '--no-ignore-vcs',
-    M.ignore_file,
-  })
-  :flatten(math.huge)
-  :totable()
-M.rg.switches.file = vim
-  .iter({
-    M.rg.switches.common,
-    '--files',
-  })
-  :flatten(math.huge)
-  :totable()
-M.rg.grep_cmd = vim
-  .iter({
-    M.rg.bin,
-    M.rg.switches.common,
-  })
-  :flatten(math.huge)
-  :totable()
-M.rg.file_cmd = vim
-  .iter({
-    M.rg.bin,
-    M.rg.switches.file,
-  })
-  :flatten(math.huge)
-  :totable()
-M.rg.vim_to_rg_map = {
-  vim = 'vimscript',
-  python = 'py',
-  markdown = 'md',
-}
 
 M.table = {}
 M.table.string_to_table = function(string)

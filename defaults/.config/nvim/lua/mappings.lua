@@ -7,32 +7,6 @@ local fn = vim.fn
 
 local M = {}
 
-function _G.RgFindFiles(cmdarg, _cmdcomplete)
-  local fnames = vim.fn.systemlist(utl.fd.file_cmd)
-
-  -- Handle command errors
-  if vim.v.shell_error ~= 0 then
-    return {}
-  end
-
-  -- Trim whitespace and normalize paths on Windows
-  if utl.has_win then
-    for i, fname in ipairs(fnames) do
-      fnames[i] = vim.fn.trim(fname) -- Remove any trailing/leading whitespace including \r
-      -- Optional: normalize path separators on Windows
-      if vim.fn.has('win32') == 1 then
-        fnames[i] = fnames[i]:gsub('/', '\\')
-      end
-    end
-  end
-
-  if #cmdarg == 0 then
-    return fnames
-  else
-    return vim.fn.matchfuzzy(fnames, cmdarg)
-  end
-end
-
 -- jk doesn't work because it introduces massive delay when spamming j or k
 M.esc = { '' }
 
@@ -537,8 +511,9 @@ function M:setup()
   self:keymaps_sets(self.help)
   self:keymaps_sets(self.vcs)
 
-  vim.opt.findfunc = 'v:lua.RgFindFiles'
-  vim.cmd('nnoremap <plug>current_folder_file_browser :find<space>')
+  vks('n', '<plug>current_folder_file_browser', function()
+    require('telescope.builtin').find_files()
+  end, { desc = 'Find files in current directory' })
 
   vim.keymap.set('n', '<leader>R', function()
     run.runner.run({ float = false })

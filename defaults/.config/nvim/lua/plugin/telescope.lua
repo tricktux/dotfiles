@@ -3,6 +3,42 @@ local utl = require('utils.utils')
 
 local M = {}
 
+local function with_ignore_file(cmd)
+  local dir = utl.has_win and vim.env.APPDATA or vim.fs.joinpath(vim.uv.os_homedir(), '.config')
+  local path = vim.fs.joinpath(dir, 'ignore-file')
+  if vim.fn.filereadable(path) == 1 then
+    table.insert(cmd, '--ignore-file=' .. path)
+  end
+  return cmd
+end
+
+function M.file_options()
+  local opts = { hidden = true, follow = true, file_ignore_patterns = { '%.git[/\\]' } }
+  -- Telescope adds flags to the command for every invocation.
+  if vim.fn.executable('rg') == 1 then
+    opts.find_command = function()
+      return with_ignore_file({ 'rg', '--files', '--color', 'never', '--glob', '!.git' })
+    end
+  else
+    for _, bin in ipairs({ 'fd', 'fdfind' }) do
+      if vim.fn.executable(bin) == 1 then
+        opts.find_command = function()
+          return with_ignore_file({ bin, '--type', 'f', '--color', 'never', '--exclude', '.git' })
+        end
+        break
+      end
+    end
+  end
+  return opts
+end
+
+function M.grep_command()
+  return with_ignore_file({
+    'rg', '--color=never', '--no-heading', '--with-filename', '--line-number',
+    '--column', '--smart-case', '--hidden', '--follow', '--glob', '!.git',
+  })
+end
+
 M.cust_path_display = function(opts, path)
   if utl.has_win then
     path = path:gsub('/', '\\')
@@ -74,17 +110,18 @@ function M.find_files_sanitize(path)
     )
     return
   end
-  local opts = M.cust_files_opts
+  local opts = vim.deepcopy(M.cust_files_opts)
   local spath = ppath:absolute()
   opts['prompt_title'] = 'Files in "' .. spath .. '"...'
   opts['cwd'] = spath
-  opts['find_command'] = utl.fd.file_cmd
   return opts
 end
 
 function M.find_files_yank(_prompt_bufnr)
   local actions = require('telescope.actions')
-  local p = require('telescope.actions.state').get_selected_entry().path
+  local entry = require('telescope.actions.state').get_selected_entry()
+  if not entry or not entry.path then return end
+  local p = entry.path
   -- put the selected entry in the clipboard register
   vim.fn.setreg('p', p)
   vim.fn.setreg('*', p)
@@ -95,11 +132,12 @@ function M.find_files_yank(_prompt_bufnr)
   -- Telescope runs async, in case you want to do something with special
   -- with this filename subscribe to this autocommand, value is in
   -- register p
-  vim.cmd.doautocmd('User TelescopeFindFilesYankPost')
+  vim.api.nvim_exec_autocmds('User', { pattern = 'TelescopeFindFilesYankPost' })
 end
 
 function M.file_fuzzer_yank(path)
   local opts = M.find_files_sanitize(path)
+  if not opts then return end
 
   opts['attach_mappings'] = function(_, map)
     map('i', '<cr>', M.find_files_yank)
@@ -112,6 +150,7 @@ end
 
 function M.file_fuzzer(path)
   local opts = M.find_files_sanitize(path)
+  if not opts then return end
 
   opts['attach_mappings'] = function(_, map)
     map('i', '<c-y>', M.find_files_yank)
