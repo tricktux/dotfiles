@@ -92,7 +92,13 @@ function M:setup()
     float = { border = 'rounded', source = 'if_many' },
 
     -- Auto open the float, so you can easily read the errors when jumping with `[d` and `]d`
-    jump = { float = true },
+    jump = {
+      on_jump = function(diagnostic, buf)
+        if diagnostic then
+          vim.diagnostic.open_float({ bufnr = buf, scope = 'cursor', focus = false })
+        end
+      end,
+    },
   })
 
   vim.opt.exrc = true
