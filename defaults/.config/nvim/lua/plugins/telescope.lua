@@ -184,7 +184,8 @@ function M:setup()
         horizontal = { preview_width = 0.5 },
         vertical = { preview_height = 0.5 },
       },
-      preview = false,
+      preview = { hide_on_startup = true },
+      cache_picker = { num_pickers = 5, limit_entries = 1000 },
       mappings = {
         i = {
           ['<C-n>'] = actions.cycle_history_next,
@@ -233,7 +234,6 @@ function M:setup()
       frecency = {
         show_scores = true,
         show_unindexed = true,
-        ignore_patterns = { '*.git/*', '*/tmp/*' },
         disable_devicons = vim.g.advanced_plugins == 0,
         workspaces = {
           conf = vim.fs.dirname(vim.fn.stdpath('config')),
