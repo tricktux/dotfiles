@@ -120,6 +120,9 @@ function M:setup()
   local wk = require('which-key')
   wk.setup(self.__config)
   wk.add(leader)
+  if vim.fn.exists('v:cascading') == 1 then
+    wk.add({ { '<leader>q', group = 'multicursor', mode = { 'n', 'x' } } })
+  end
   wk.add(lleader)
   wk.add(lbracket)
   wk.add(rbracket)

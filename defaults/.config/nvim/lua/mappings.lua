@@ -409,6 +409,36 @@ local function directory_mappings()
   }, 'n', nil, '<leader>')
 end
 
+local function multicursor_mappings()
+  if fn.exists('v:cascading') == 0 then return end
+
+  -- Include earlier matches even with our usual 'nowrapscan'.
+  local function matches(keys)
+    return function()
+      local wrap = vim.o.wrapscan
+      vim.o.wrapscan = true
+      local ok, err = pcall(vim.cmd.normal, { args = { keys }, bang = true })
+      vim.o.wrapscan = wrap
+      if not ok then vim.notify(tostring(err), vim.log.levels.WARN) end
+    end
+  end
+
+  -- Nonrecursive Q calls the built-in even though normal Q toggles quickfix.
+  local modes = { 'n', 'x' }
+  local place = 'Toggle cursor or place one per selected line'
+  vks(modes, '<C-q>', 'Q', { desc = place })
+  M.keymaps_set({
+    q = { 'Q', place, modes },
+    w = { matches('zq*'), 'Place cursors on this word', modes },
+    s = { matches('zqgn'), 'Place cursors on search matches', modes },
+    r = { 'gQ', 'Restore previous cursors' },
+    c = { function()
+      local ns = vim.api.nvim_create_namespace('nvim.multicursor')
+      vim.api.nvim_buf_clear_namespace(0, ns, 0, -1)
+    end, 'Clear extra cursors' },
+  }, 'n', nil, '<leader>q')
+end
+
 M.plug = {}
 M.plug.mappings = {
   ['<leader>tf'] = { '<plug>focus_toggle', 'focus_toggle' },
@@ -523,6 +553,7 @@ function M:setup()
   end
   misc_mappings()
   directory_mappings()
+  multicursor_mappings()
   self:keymaps_sets(self.builtin_terminal)
   self:keymaps_sets(self.braces)
   self:window_movement_setup()
