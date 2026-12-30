@@ -58,7 +58,7 @@ function M:setup()
   local p = luv.os_getenv('WIKI_PERSONAL')
   if not p then
     vim.fn.mkdir(self.path.default, 'p')
-    p = self.path.default
+    self.path.personal = self.path.default
     return
   end
 
