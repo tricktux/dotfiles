@@ -785,28 +785,30 @@ vim.api.nvim_create_autocmd('ColorScheme', {
   callback = setup_highlight,
 })
 
--- Function to highlight Obsidian tags using extmarks
-local function highlight_obsidian_tags(bufnr)
-  local ns = vim.api.nvim_create_namespace('obsidian_tags')
-  vim.api.nvim_buf_clear_namespace(bufnr, ns, 0, -1)
-
-  local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
-
-  for line_nr, line in ipairs(lines) do
-    local col = 1
-    while col <= #line do
-      local start_col, end_col = string.find(line, '#[%w_/-]+', col)
-      if start_col then
-        vim.api.nvim_buf_set_extmark(bufnr, ns, line_nr - 1, start_col - 1, {
-          end_col = end_col,
-          hl_group = 'ObsidianTag',
-        })
-        col = end_col + 1
-      else
-        break
+-- Draw only the ranges Neovim is repainting. Ephemeral marks disappear
+-- with the frame, so edits never need a full namespace clear or rescan.
+local function setup_tags()
+  local api = vim.api
+  local ns = api.nvim_create_namespace('obsidian_tags')
+  api.nvim_set_decoration_provider(ns, {
+    on_win = function(_, _, buf)
+      return vim.bo[buf].filetype == 'markdown'
+        and api.nvim_buf_get_name(buf):match('%.md$') ~= nil
+    end,
+    on_range = function(_, _, buf, first, _, last, end_col)
+      local stop = end_col == 0 and last or last + 1
+      for i, line in ipairs(api.nvim_buf_get_lines(buf, first, stop, false)) do
+        for start_col, end_col in line:gmatch('()#[%w_/-]+()') do
+          api.nvim_buf_set_extmark(buf, ns, first + i - 1, start_col - 1, {
+            end_col = end_col - 1,
+            hl_group = 'ObsidianTag',
+            ephemeral = true,
+          })
+        end
       end
-    end
-  end
+      return stop
+    end,
+  })
 end
 
 function M.setup()
@@ -853,19 +855,7 @@ function M.setup()
   end, {
     desc = 'Go to backlog for current project',
   })
-  -- Set up autocmds for markdown files
-  vim.api.nvim_create_autocmd(
-    { 'BufEnter', 'BufWritePost', 'TextChanged', 'TextChangedI' },
-    {
-      pattern = '*.md',
-      callback = function()
-        local bufnr = vim.api.nvim_get_current_buf()
-        if vim.bo[bufnr].filetype == 'markdown' then
-          highlight_obsidian_tags(bufnr)
-        end
-      end,
-    }
-  )
+  setup_tags()
 end
 
 return M
