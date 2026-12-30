@@ -836,25 +836,27 @@ function M.setup()
   vim.keymap.set('n', '<leader>wpt', function()
     M.find_daily_notes()
   end, { desc = "Find today's daily notes" })
-  vim.keymap.set('n', '<leader>wr', function()
-    M.refresh_daily_data()
-  end, { desc = 'Refresh daily calendar and todos' })
-
-  vim.keymap.set('n', '<leader>wd', function()
-    require('plugin.obsidian-tasks').collect_tasks()
-  end, {
-    desc = 'Collect uncompleted tasks from daily files to backlog',
+  local function set_note_mappings(buf)
+    vim.keymap.set('n', '<leader>wr', M.refresh_daily_data,
+      { buffer = buf, desc = 'Refresh daily calendar and todos' })
+    vim.keymap.set('n', '<leader>wd', function()
+      require('plugin.obsidian-tasks').collect_tasks()
+    end, { buffer = buf, desc = 'Collect uncompleted tasks into backlog' })
+    vim.keymap.set('n', '<leader>wl', function()
+      local dir = vim.fs.dirname(vim.api.nvim_buf_get_name(buf))
+      vim.cmd.edit(vim.fs.joinpath(dir, 'backlog.md'))
+    end, { buffer = buf, desc = 'Go to backlog for current project' })
+  end
+  vim.api.nvim_create_autocmd('FileType', {
+    group = vim.api.nvim_create_augroup('ObsidianNoteMappings', { clear = true }),
+    pattern = 'markdown',
+    callback = function(event)
+      set_note_mappings(event.buf)
+    end,
   })
-  vim.keymap.set('n', '<leader>wl', function()
-    -- Get backlog path in the same directory as current buffer
-    local current_file = vim.api.nvim_buf_get_name(0)
-    local current_dir = vim.fs.dirname(current_file)
-    local backlog_path = vim.fs.joinpath(current_dir, 'backlog.md')
-
-    vim.cmd('edit ' .. backlog_path)
-  end, {
-    desc = 'Go to backlog for current project',
-  })
+  if vim.bo.filetype == 'markdown' then
+    set_note_mappings(vim.api.nvim_get_current_buf())
+  end
   setup_tags()
 end
 

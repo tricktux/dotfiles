@@ -231,7 +231,7 @@ return {
         desc = 'obsidian_yesterday',
       },
       {
-        '<leader>wl',
+        '<leader>wL',
         '<cmd>Obsidian today +1<cr>',
         desc = 'obsidian_tomorrow',
       },
