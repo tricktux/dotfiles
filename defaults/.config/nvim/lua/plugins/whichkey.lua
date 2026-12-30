@@ -5,6 +5,8 @@ local M = {}
 M.__config = {
   preset = 'modern',
   plugins = {
+    -- Let native z= use vim.ui.select on Neovim 0.13+.
+    spelling = { enabled = vim.fn.has('nvim-0.13') == 0 },
     registers = false, -- shows your registers on " in NORMAL or <C-r> in INSERT mode
     -- the presets plugin, adds help for a bunch of default keybindings in Neovim
     -- No actual key bindings are created
