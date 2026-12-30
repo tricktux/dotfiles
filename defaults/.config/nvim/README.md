@@ -77,6 +77,43 @@ The leader is Space. Inside Telescope, `Ctrl-P` goes back through prompt history
 | `Space tnv` / `Space tnV` | Enable and run Vale / disable Vale |
 | `Space tnr` or `:Lint` | Rerun enabled linters for this buffer |
 
+### Snippets
+
+Press **Space jS** in normal mode to search snippets for the current filetype
+by trigger or name. Preview the placeholders and press Enter to insert at the
+cursor. In insert mode, type a trigger and press **Ctrl-L**. Completion items
+from LuaSnip have a `[Snip]` label. **Ctrl-Space** opens completion manually.
+
+- **Ctrl-L** expands a trigger or jumps to the next field.
+- **Ctrl-H** jumps back inside a snippet and keeps its usual behavior elsewhere.
+- **Ctrl-;** opens the menu for an active choice if the terminal sends that key.
+
+| Filetype | Useful triggers |
+| --- | --- |
+| General | `filehdr`, `date`, `datetime`, `uuid` |
+| Markdown | `hdr`, `cb` (code fence), `wiki`, `mtg`, `t` (task with owner), `scr`, `author` |
+| Text and Markdown | `s` (signature), `h` (greeting), `d` (timestamp) |
+| Org | `d` through `ddddd` for deadlines, `t` through `ttttt` for scheduled tasks, `tc` for a choice |
+| C and C++ | `inc`, `incl`, `fn`, `ret`, `lgi`, `lgw`, `lge`, `@param` |
+| C++ | `vec`, `um`, `rfor`, `lambda`, `singleton`, `clock`, `logue` |
+| CMake | `project`, `link` |
+| Python | `main`, `pr`, `dbg`, `test`, `path`, `###function` |
+| Lua | `fn`, `mod`, `map`, `auc`, `inspect`, `forsel`, `@param` |
+| Shell | `shebang`, `bash`, `for`, `fn`, `pr` |
+| PowerShell | `fn`, `pr`, `join` |
+| JSON and JSONC | `obj`, `arr`, `kv` |
+| Vimscript | `fn`, `if`, `for`, `map`, `aug` |
+
+Edit personal templates in `luasnippets/<filetype>.lua`. Each row contains
+the trigger, a searchable name and an LSP snippet body. Use `${1:default}`
+for an editable field, `$1` to mirror it and `$0` for the final cursor position.
+Personal triggers take precedence over friendly-snippets during direct expansion.
+For example, Markdown `t` inserts a task and `tip` inserts the tip callout.
+The original `snippets/*.snip` files remain available for legacy Vim.
+
+Run `nvim --clean -l tests/snippets.lua` from the config root with the locked
+plugins installed to exercise the personal templates and picker.
+
 ### Formatting and external tools
 
 Use `gf` in normal or visual mode for manual formatting. Conform falls back
