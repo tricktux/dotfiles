@@ -1,61 +1,53 @@
 local M = {}
-
 local loaded = {}
 
-local function source_nvim_lua(dir)
-  if loaded[dir] then
+local function key(path)
+  local real = vim.uv.fs_realpath(path) or vim.fs.normalize(path)
+  return vim.fn.has('win32') == 1 and real:lower() or real
+end
+
+local function source_project()
+  if not vim.o.exrc then
     return
   end
-
-  local path = dir .. '/.nvim.lua'
-
-  if vim.fn.filereadable(path) == 0 then
+  local path = vim.fs.joinpath(vim.fn.getcwd(), '.nvim.lua')
+  local id = key(path)
+  if loaded[id] or vim.fn.filereadable(path) == 0 then
     return
   end
 
   local content = vim.secure.read(path)
-  if content == nil then
-    -- User denied trust or file is untrusted
+  if type(content) ~= 'string' then
     return
   end
-
-  local chunk, err = load(content, '@' .. path)
-  if not chunk then
-    vim.notify(
-      '[exrc] Compile error in ' .. path .. ': ' .. err,
-      vim.log.levels.ERROR
-    )
-    return
+  -- Execute exactly the bytes approved by the trust check.
+  local chunk, err = loadstring(content, '@' .. path)
+  if chunk then
+    loaded[id] = true
+    local ok
+    ok, err = pcall(chunk)
+    if ok then
+      return
+    end
+    loaded[id] = nil
   end
-
-  local ok, run_err = pcall(chunk)
-  if not ok then
-    vim.notify(
-      '[exrc] Runtime error in ' .. path .. ': ' .. run_err,
-      vim.log.levels.ERROR
-    )
-    return
-  end
-
-  loaded[dir] = true
+  vim.notify('[exrc] ' .. path .. '\n' .. tostring(err), vim.log.levels.ERROR)
 end
 
 function M.setup()
   local group = vim.api.nvim_create_augroup('Exrc', { clear = true })
-
+  -- Native 'exrc' owns startup, including parent directories on 0.12.
+  for _, path in ipairs(vim.fs.find('.nvim.lua', {
+    upward = true, type = 'file', limit = math.huge,
+  })) do
+    loaded[key(path)] = true
+  end
   vim.api.nvim_create_autocmd('DirChanged', {
     group = group,
     callback = function()
-      source_nvim_lua(vim.fn.getcwd())
-    end,
-  })
-
-  -- Also run on startup for the initial working directory
-  vim.api.nvim_create_autocmd('VimEnter', {
-    group = group,
-    once = true,
-    callback = function()
-      source_nvim_lua(vim.fn.getcwd())
+      if vim.v.vim_did_enter == 1 then
+        source_project()
+      end
     end,
   })
 end
