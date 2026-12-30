@@ -123,6 +123,10 @@ return {
     'nvim-treesitter/nvim-treesitter-context',
     event = 'BufReadPost',
     dependencies = 'nvim-treesitter/nvim-treesitter',
+    config = function(_, opts)
+      require('plugin.vim_queries').ensure('context')
+      require('treesitter-context').setup(opts)
+    end,
     opts = {
       max_lines = '30%',
       on_attach = function(buf)
@@ -133,6 +137,10 @@ return {
   {
     'nvim-treesitter/nvim-treesitter-textobjects',
     branch = 'main',
+    config = function(_, opts)
+      require('plugin.vim_queries').ensure('textobjects')
+      require('nvim-treesitter-textobjects').setup(opts)
+    end,
     opts = {
       select = {
         lookahead = true,
