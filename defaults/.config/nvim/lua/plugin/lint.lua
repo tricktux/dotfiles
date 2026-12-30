@@ -106,6 +106,8 @@ local function picker(value)
   local action_state = require('telescope.actions.state')
   local verb = value == nil and 'Toggle' or (value and 'Enable' or 'Disable')
   require('telescope.pickers').new({}, {
+    -- A resumed picker could otherwise change the buffer it originally captured.
+    cache_picker = false,
     prompt_title = verb .. ' buffer linter',
     finder = require('telescope.finders').new_table({
       results = tools(buf),

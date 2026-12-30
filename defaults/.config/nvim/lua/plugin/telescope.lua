@@ -29,6 +29,10 @@ function M.file_options()
       end
     end
   end
+  if not opts.find_command and utl.has_win then
+    -- Windows 'where' includes hidden files and does not support these flags.
+    opts.hidden, opts.follow = nil, nil
+  end
   return opts
 end
 
