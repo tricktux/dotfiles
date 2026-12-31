@@ -74,6 +74,25 @@ Vim and Neovim 0.12 retain their original directory mappings. Markdown copy
 still uses `Space cm` to pick a target, `Space cM` to target the current buffer,
 and visual `Space cc` to copy the selection.
 
+### Sharing Markdown as HTML
+
+Install Pandoc with `--embed-resources` support on PATH. In a Markdown buffer,
+press `gj` to save changes and export in the background. For example,
+`Team notes.v2.md` produces `Team notes.v2.html` in the same directory.
+Pandoc embeds resources such as local images so you can send the HTML file
+on its own. Check any warnings about missing resources before sharing.
+
+- `gp` exports and opens the new HTML file in the default application.
+- `gk` exports Reveal.js slides to the same HTML path. Each export replaces
+  the previous one.
+
+Pandoc keeps an existing page or document title. Otherwise the browser tab
+uses the first heading or, if there are no headings, the filename without
+its extension. This adds no heading to the document.
+
+Run `nvim --clean -l tests/markdown-export.lua` to check the shortcuts with
+Pandoc. The test uses temporary files and leaves the browser closed.
+
 ### Multicursors and macros (Neovim 0.13+)
 
 | Keys | Action |
