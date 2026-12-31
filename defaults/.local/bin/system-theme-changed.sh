@@ -4,8 +4,8 @@ set -uo pipefail
 
 mode="${1:-${NOCTALIA_THEME_MODE:-}}"
 case "$mode" in
-  dark)  mapping=tcn; gtk_theme=adw-gtk3-dark ;;
-  light) mapping=tcd; gtk_theme=adw-gtk3 ;;
+  dark)  mapping=tcn; gtk_theme=Adapta-Nokto ;;
+  light) mapping=tcd; gtk_theme=Adapta ;;
   *) printf 'Usage: %s <light|dark>\n' "$0" >&2; exit 2 ;;
 esac
 
@@ -33,7 +33,7 @@ gsettings set "$interface" color-scheme "prefer-$mode" || warn "Color preference
 if has_gtk_theme "$gtk_theme"; then
   gsettings set "$interface" gtk-theme "$gtk_theme" || warn "GTK theme failed"
 else
-  warn "GTK theme $gtk_theme missing. Install adw-gtk3."
+  warn "Could not find GTK 3 files for $gtk_theme."
 fi
 
 neovim_setup() {
