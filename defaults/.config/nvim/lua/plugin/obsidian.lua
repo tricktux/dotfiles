@@ -8,6 +8,9 @@ function M.get_project_name_from_context(ctx)
     -- Normalize path separators for cross-platform compatibility
     local normalized = path_str:gsub('\\', '/')
 
+    -- A dated conversation belongs to the project above its ai/ folder.
+    normalized = normalized:gsub('/ai/%d%d%d%d%-%d%d%-%d%d/.*$', '/')
+
     -- Try to match nested project paths (deepest first)
     local match = normalized:match('/projects/([^/]+/[^/]+/[^/]+)/')
       or normalized:match('/projects/([^/]+/[^/]+)/')
@@ -274,49 +277,8 @@ local function sanitize_name(name)
   return clean_name, id
 end
 
--- Get list of project directories (updated for nested projects)
 local function get_projects()
-  local projects_path = vim.fs.joinpath(Obsidian.dir.filename, 'projects')
-
-  -- Check if projects directory exists
-  if vim.fn.isdirectory(projects_path) == 0 then
-    print('Projects directory does not exist: ' .. projects_path)
-    return {}
-  end
-
-  local projects = {}
-
-  -- Recursive function to find projects with depth limit
-  local function find_projects_recursive(path, relative_path, depth)
-    if depth > 3 then
-      return
-    end -- Max 3 levels
-
-    for name, type in vim.fs.dir(path) do
-      if type == 'directory' then
-        local current_path = vim.fs.joinpath(path, name)
-        local current_relative = relative_path
-            and (relative_path .. '/' .. name)
-          or name
-
-        -- Check if this directory contains a project file
-        local project_file_name = current_relative:gsub('/', '-') .. '.md'
-        local project_file_path =
-          vim.fs.joinpath(current_path, project_file_name)
-
-        if utl.isfile(project_file_path) then
-          table.insert(projects, current_relative)
-        end
-
-        -- Recurse into subdirectories
-        find_projects_recursive(current_path, current_relative, depth + 1)
-      end
-    end
-  end
-
-  find_projects_recursive(projects_path, nil, 1)
-
-  return projects
+  return require('plugin.wiki').projects(Obsidian.dir.filename)
 end
 
 -- Convert project path to tags (e.g., "parent1/child1/child2" -> {"projects", "parent1", "child1", "child2"})

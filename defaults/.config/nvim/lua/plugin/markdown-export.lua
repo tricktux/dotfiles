@@ -40,8 +40,16 @@ local function render(format, preview)
   local cmd = {
     'pandoc', '--from=markdown', '--to=' .. format,
     '--standalone', '--embed-resources', '--lua-filter', filter,
-    '--output', output, '--', input,
   }
+  if preview then
+    local dir = vim.fs.dirname(filter)
+    vim.list_extend(cmd, {
+      '--css', vim.fs.joinpath(dir, 'reading.css'),
+      '--lua-filter', vim.fs.joinpath(dir, 'conversation.lua'),
+      '--toc', '--toc-depth=2',
+    })
+  end
+  vim.list_extend(cmd, { '--output', output, '--', input })
   local opts = { cwd = vim.fs.dirname(input), text = true }
   local function finish(result)
     running[output] = nil

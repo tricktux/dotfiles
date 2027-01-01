@@ -74,6 +74,162 @@ Vim and Neovim 0.12 retain their original directory mappings. Markdown copy
 still uses `Space cm` to pick a target, `Space cM` to target the current buffer,
 and visual `Space cc` to copy the selection.
 
+### Reading Markdown and drafting replies
+
+Run `:Lazy install render-markdown.nvim` once and restart Neovim. The plugin is
+pinned and starts disabled. Run `:TSInstallDefaults` if the Markdown parsers
+are missing. Reading, navigation and chat work independently of Pandoc,
+CodeCompanion and Obsidian.
+
+| Keys | In a Markdown note |
+| --- | --- |
+| `Space mr` | Toggle reading in this split. Restore the prior window options on exit. |
+| `Space mm` | Toggle just the Markdown renderer for this buffer. |
+| `Space ml` | Emphasize leading labels such as Important, Note and Warning. |
+| `Space mb` | Lightly emphasize the start of longer English words. |
+| `Space tf` | Toggle the existing Zen Mode independently when you want a single column. |
+| `Space ab` | Remember the current draft position in an existing note. |
+| `Space ad` | Switch between the draft and the exact reading position. |
+| `Space am` | Toggle automatic reading mode on replies and draft switches for this buffer. |
+
+Reading mode soft-wraps lists, hides line numbers, signs, whitespace markers
+and the cursor line, and turns off spelling in the current window. It also
+enables rendering while you read. Rendered text and the optional word and
+label highlights are shared by splits showing the same buffer. Word and label
+highlights need active Tree-sitter highlighting. None of these controls edit
+the file. Your centered `j` and `k` mappings stay in effect.
+
+In older notes, put the cursor in your draft, press `Space ab`, then scroll
+to an answer. Press `Space ad` to write and again to resume reading. With
+a `## Response 2` heading, the first switch can also use the last change
+above that heading or the preceding line. The two positions follow edits
+while the buffer is loaded. `ge` still sends the line to the terminal and
+now saves a jump in the original Markdown window. Inspect `:jumps` in that
+window, or use `:changes` to see the separate list used by `g;`.
+
+### Project conversations
+
+1. Install and sign in to the CLI you want to use. Use a recent Codex CLI
+   with [non-interactive sessions](https://developers.openai.com/codex/noninteractive/)
+   or a [Devin CLI](https://docs.devin.ai/cli/reference/commands) that supports
+   piped prompts, `--print`, `--export` and `--resume`. Run Devin interactively
+   once in the project to complete workspace trust. Unix Codex runs in
+   [your Podman sandbox](#unix-codex-with-podman) by default. Windows Codex
+   supports a native executable or the standard npm shim through Node.
+2. From any buffer, press `Space an`, pick a project and enter a title.
+   `Space ah` reopens older conversations. Both use the daily note project
+   convention in `WIKI_WORK` and `WIKI_PERSONAL`, including nested projects
+   such as `projects/team/service/team-service.md`. The current project comes
+   first. With no indexed projects, the picker offers the current folder.
+3. Write under **Draft**. Choose `Space ap` to change the provider. A fresh
+   conversation defaults to Codex. Check the provider and folder with
+   `Space ai` before sending work material.
+4. Press `Space as` to save and send the draft. The title and earlier turns
+   are excluded. A successful turn leaves an empty draft above the latest
+   reply and its original question. If your cursor is still there, Neovim
+   takes you to the reply. Use `Space ad` as often as you like while drafting.
+5. In any saved Markdown note, visual `Space as` sends only the selected
+   text. It keeps the selection in place and adds a copy with the reply.
+   The first visual send in an ordinary note adds the conversation at the end.
+
+| Keys | Conversation controls |
+| --- | --- |
+| `Space aC` | Choose a running Codex sandbox by mounted project on Unix. |
+| `Space ai` | Show provider, session and folder, or elapsed time and time since output. |
+| `Space al` | Inspect an archived prompt, response, event stream or stderr in a read-only split. |
+| `Space ax` | Request cancellation of this note's active CLI process. |
+| `Space aI` | Insert a copy of an archived exchange, leaving your current draft intact. |
+| `Space at` | Open the interactive CLI in a vertical split, resuming the saved session when available. |
+| `Space ao` / `Space aq` | Search the conversation outline or just your questions. |
+| `]a` / `[a` | Next or previous reply in file order. |
+| `]Q` / `[Q` | Next or previous question. The existing `]p` and `[p` diff mappings stay available. |
+| `Space af` | Fold completed messages by turn. Use `za` on a turn or repeat `Space af` to restore ordinary folds. |
+
+Keep the generated `<!-- ai:draft -->`, `<!-- ai:reply -->` and
+`<!-- ai:prompt -->` comments on their headings. The conversation commands
+use these boundaries, so an answer can have its own headings. Normal Markdown
+section motions still see all headings. An edited or closed buffer never
+receives a stale reply automatically. Reopen the note and use `Space aI` to
+insert the saved exchange without resending the prompt.
+
+#### Unix Codex with Podman
+
+Start your existing sandbox from its Makefile directory and leave it running.
+
+```sh
+make codex-direct PROJECT="/absolute/path/to/repo"
+```
+
+In Neovim, open a project conversation with `Space an` or `Space ah`.
+Press `Space aC` (uppercase C) and choose the **host checkout** shown in
+the picker. The first send also offers this picker when the project has no
+selection. Check the selection with `Space ai`. Use `Space as` to send the
+draft or `Space at` to open an interactive CLI in the selected container.
+
+Neovim uses the host's `podman` on PATH and discovers running
+`codex-sandbox:latest` containers. It checks the source of the bind mount
+at `/workspace` and runs Codex by the inspected container ID. The choice is
+remembered for the wiki project in this Neovim instance. Each archived turn
+also records the workspace and container ID. Reopening a conversation after
+`codex-direct` exits works once you restart it with the **same checkout**
+and the same persisted Codex home. Start a new conversation for a different
+checkout. A missing mount stops the send. There is no automatic host fallback.
+
+The integration never starts, stops, copies or mounts anything. `Space as`
+uses `podman exec -i` and sends the prompt on stdin. Neovim saves the raw
+JSONL and extracts the last completed assistant message on the host. The wiki
+and its archives can stay outside the checkout. `Space ax` cancels the host
+command. If a process inside the container keeps running, check it before
+retrying. `Space at` uses a separate `podman exec -it` session. Avoid running
+two turns simultaneously against the same Codex session.
+
+- **Optional detached direct mode.** Copy the [full Makefile](doc/codex-sandbox/Makefile)
+  next to your Containerfile. Run `make up-direct PROJECT="/absolute/path/to/repo"`
+  to keep the workspace running in the background. Use `make attach-direct`
+  for an interactive Codex session and `make down-direct` when finished.
+  To keep your original Makefile instead, the [smaller include](doc/codex-direct.mk)
+  provides only the two start and stop targets. Use one approach or the other.
+- **RAM mode.** Start `make up-ram PROJECT="/absolute/path/to/repo"` and
+  choose `RAM · codex-box` with `Space aC` in a new conversation. The copy
+  has no host mount to identify its source. Re-select it after recreating
+  the container and verify you seeded the right project. Push, pull and
+  teardown stay manual.
+- **Overrides.** Set `vim.g.ai_codex_image` if you use a different image
+  tag. For an intentionally native Unix installation, set
+  `vim.g.ai_codex_backend = 'native'`. Windows Codex and Devin remain native.
+
+Run `nvim --clean -l tests/markdown-podman.lua` on Unix to exercise discovery,
+workspace selection, restart, session resume and JSONL handling offline.
+
+#### Storage and execution
+
+A project note might be `projects/team/ai/2027-01-01/093000-review.md`.
+Its sibling `093000-review.md.ai/0001/` holds the first attempt. Move or
+rename the note and its `.ai` directory together. The archive includes the
+sent prompt, final answer, request and result metadata, stderr when present,
+and Codex JSONL events or Devin's JSON export when available. Failed and
+cancelled attempts keep their own folders. These files sync with the project
+and may contain sensitive command output, paths or source code.
+
+Each note remembers a separate session ID per provider. Switching providers
+does not transfer the other provider's context. The CLI must still have that
+session available locally. Syncing the archive preserves the record but may
+not restore the CLI's own session store on another machine. A missing ID
+after a successful turn stops automatic resume. Use a new note to start
+fresh. Interactive terminal turns are outside automatic Markdown capture.
+
+For native CLIs the working directory is the project folder, or the containing folder
+for an ordinary note. To point a new session at a code checkout instead, set
+`vim.b.ai_cwd` to its absolute path before sending. Automated Codex turns
+use a read-only sandbox and allow folders outside Git. Podman Codex always
+works in `/workspace` inside the container. Devin uses its
+configured permissions. Prompts go through stdin without shell interpolation.
+A quiet CLI can still be working. Check the log before cancelling.
+
+Run `nvim --clean -l tests/markdown-ai.lua` for offline workflow tests.
+Optionally set `RENDER_MARKDOWN_PATH` to the installed plugin directory to
+exercise real rendering and conceal restoration in the same test.
+
 ### Sharing Markdown as HTML
 
 Install Pandoc with `--embed-resources` support on PATH. In a Markdown buffer,
@@ -82,7 +238,9 @@ press `gj` to save changes and export in the background. For example,
 Pandoc embeds resources such as local images so you can send the HTML file
 on its own. Check any warnings about missing resources before sharing.
 
-- `gp` exports and opens the new HTML file in the default application.
+- `gp` opens a styled reading copy with a narrow text column, automatic
+  light and dark colors, a contents list and collapsible conversation turns.
+  It uses the same HTML path as `gj`. Use `gj` again for a plain export.
 - `gk` exports Reveal.js slides to the same HTML path. Each export replaces
   the previous one.
 

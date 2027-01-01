@@ -40,6 +40,7 @@ M.__config = {
 }
 
 local leader = {
+  { '<leader>a', group = 'AI conversations' },
   { '<leader>c', group = 'cd' },
   { '<leader>d', desc = 'duplicate_char' },
   { '<leader>e', group = 'edit' },

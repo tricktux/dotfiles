@@ -287,6 +287,8 @@ M.terminal.mappings = {
   ['<plug>terminal_toggle'] = { utl.term.toggle, 'terminal_toggle' },
   ['<plug>terminal_send_line'] = {
     function()
+      -- ge can hand control to a split without making a Vim jump.
+      if vim.bo.filetype == 'markdown' and fn.mode() == 'n' then vim.cmd("normal! m'") end
       utl.term.exec(vim.fn.getline('.'))
     end,
     'terminal_send_line',
@@ -542,6 +544,10 @@ local function unix_os_mappings()
 end
 
 function M:setup()
+  vim.keymap.set('n', '<leader>an', function() require('plugin.ai.projects').new() end,
+    { desc = 'New project conversation' })
+  vim.keymap.set('n', '<leader>ah', function() require('plugin.ai.projects').history() end,
+    { desc = 'Open project conversation' })
   vks({ 'n', 'x' }, '<plug>format_code', function()
     require('conform').format({ async = true })
   end, { desc = 'Format buffer or selection' })

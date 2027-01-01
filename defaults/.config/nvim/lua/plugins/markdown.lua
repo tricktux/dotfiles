@@ -187,6 +187,26 @@ M.opts = {
 
 return {
   {
+    'MeanderingProgrammer/render-markdown.nvim',
+    ft = { 'markdown' },
+    opts = {
+      enabled = false,
+      patterns = { markdown = { disable = false } },
+      sign = { enabled = false },
+      heading = {
+        icons = { '' },
+        position = 'inline',
+        backgrounds = { 'CursorLine', 'CursorLine', 'Normal', 'Normal', 'Normal', 'Normal' },
+        foregrounds = { 'MarkdownLabel' },
+      },
+      code = { language_icon = false, language_info = false },
+      bullet = { icons = { '•', '◦' }, highlight = 'Comment' },
+      checkbox = { checked = { icon = '✓ ' }, unchecked = { icon = '□ ' } },
+      link = { hyperlink = '', image = '', wiki = { icon = '' } },
+      latex = { enabled = false },
+    },
+  },
+  {
     'HakonHarnes/img-clip.nvim',
     ft = { 'markdown', 'org', 'quarto', 'tex', 'codecompanion' },
     cmd = { 'PasteImage' },

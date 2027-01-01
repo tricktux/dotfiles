@@ -58,6 +58,14 @@ assert(page:find('data:image/svg', 1, true))
 assert(not page:find('title-block-header', 1, true))
 run('gj', { 'Just a paragraph.' }, 'R&amp;D review.v2')
 run('gj', { '---', 'title: ""', '---', '', '# New title' }, 'New title')
+local chat = run('gp', {
+  '# Conversation', '', '## Draft <!-- ai:draft -->', '', 'Work in progress', '',
+  '## Codex · 2027-01-01 <!-- ai:reply -->', '', '# Inner heading', '', 'Answer', '',
+  '## Me · 2027-01-01 <!-- ai:prompt -->', '', 'Question',
+}, 'Conversation')
+assert(chat:find('prefers%-color%-scheme') and chat:find('class="turns"'))
+assert(chat:find('<details open class="reply"') and chat:find('<details open class="prompt"'))
+assert(chat:find('href="#codex') and not chat:find('href="#inner%-heading'))
 run('gp', { '---', 'title: Official', '---', '', '# Heading' }, 'Official')
 run('<Plug>make', { '% Document title', '', '# Heading' }, 'Document title')
 run('gj', { '---', 'pagetitle: Tab', 'title: Document', '---' }, 'Tab')

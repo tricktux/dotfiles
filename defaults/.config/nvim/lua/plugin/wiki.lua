@@ -70,4 +70,49 @@ function M:setup()
   vim.g.advanced_plugins = 1
 end
 
+-- Get list of project directories (updated for nested projects)
+function M.projects(root)
+  local projects_path = vim.fs.joinpath(root, 'projects')
+
+  -- Check if projects directory exists
+  if vim.fn.isdirectory(projects_path) == 0 then
+    return {}
+  end
+
+  local projects = {}
+
+  -- Recursive function to find projects with depth limit
+  local function find_projects_recursive(path, relative_path, depth)
+    if depth > 3 then
+      return
+    end -- Max 3 levels
+
+    for name, type in vim.fs.dir(path) do
+      if type == 'directory' then
+        local current_path = vim.fs.joinpath(path, name)
+        local current_relative = relative_path
+            and (relative_path .. '/' .. name)
+          or name
+
+        -- Check if this directory contains a project file
+        local project_file_name = current_relative:gsub('/', '-') .. '.md'
+        local project_file_path =
+          vim.fs.joinpath(current_path, project_file_name)
+
+        if vim.fn.filereadable(project_file_path) == 1 then
+          table.insert(projects, current_relative)
+        end
+
+        -- Recurse into subdirectories
+        find_projects_recursive(current_path, current_relative, depth + 1)
+      end
+    end
+  end
+
+  find_projects_recursive(projects_path, nil, 1)
+
+  table.sort(projects)
+  return projects
+end
+
 return M
