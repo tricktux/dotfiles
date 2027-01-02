@@ -195,6 +195,9 @@ function! mappings#Set()
   nnoremap <plug>make :make!<cr>
   nmap <M-`> <plug>terminal_toggle
   nmap <localleader>e <plug>terminal_send_line
+  if has('nvim')
+    xmap <localleader>e <plug>terminal_send_line
+  endif
 
   " Search
   nmap <leader>; <plug>cmd_hist_browser

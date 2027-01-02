@@ -103,9 +103,13 @@ In older notes, put the cursor in your draft, press `Space ab`, then scroll
 to an answer. Press `Space ad` to write and again to resume reading. With
 a `## Response 2` heading, the first switch can also use the last change
 above that heading or the preceding line. The two positions follow edits
-while the buffer is loaded. `ge` still sends the line to the terminal and
-now saves a jump in the original Markdown window. Inspect `:jumps` in that
-window, or use `:changes` to see the separate list used by `g;`.
+while the buffer is loaded.
+
+Press `ge` to send the current line to the terminal. In Visual mode, `ge`
+sends every line touched by the selection, including the full first and
+last lines. This works with `v`, `V` and `Ctrl-v` in any file and preserves
+indentation, blank lines and trailing spaces. In Markdown, both forms save
+a jump in the original window so you can return with `Ctrl-o`.
 
 ### Project conversations
 
@@ -150,14 +154,14 @@ and elapsed time, such as `⠹ Codex 0:12`. With multiple requests, `AI ×2 0:12
 shows the count and the age of the oldest request. You can switch notes
 without losing sight of the timer.
 
-Fidget shows one progress message per note, alongside LSP progress. After
-30 seconds of silence it shows the time since the CLI last produced output.
-When the reply is saved, the message changes to **Reply ready** with the
-elapsed time. **Reply archived** means you can use `Space aI` to insert it.
+Fidget stays quiet until a reply is saved, then briefly shows **Reply ready**
+with the note name and elapsed time. **Reply archived** means you can use
+`Space aI` to insert it. Use `Space ai` while waiting to check the time
+since the CLI last produced output.
 
-Set `vim.g.ai_statusline = false` to hide the spinner or `vim.g.ai_fidget = false`
-to disable floating progress for new requests. If Fidget is disabled or
-unavailable, Neovim announces completion through `vim.notify`.
+Set `vim.g.ai_fidget = 'progress'` for live updates or `vim.g.ai_fidget = false`
+to use `vim.notify` for completion. The status line is independent. Set
+`vim.g.ai_statusline = false` to hide its spinner and timer.
 
 Keep the generated `<!-- ai:draft -->`, `<!-- ai:reply -->` and
 `<!-- ai:prompt -->` comments on their headings. The conversation commands

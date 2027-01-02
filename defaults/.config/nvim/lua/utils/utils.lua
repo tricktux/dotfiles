@@ -385,23 +385,9 @@ function M.io_popen_read(cmd)
 end
 
 function M.get_visual_selection()
-  print('get_visual_selection')
-  -- Why is this not a built-in Vim script function?!
-  local sline = vim.fn.getpos("'<")
-  local line_start = sline[2]
-  local column_start = sline[3]
-  local eline = vim.fn.getpos("'>")
-  local line_end = eline[2]
-  local column_end = eline[3]
-  local lines = vim.fn.getline(line_start, line_end)
-  if lines == nil then
-    return ''
-  end
-  -- local selection = vim.opt.selection:get() == "inclusive" and 1 or 2
-  -- lines[1] = lines[1]:sub(column_start - 1)
-  -- lines[#lines] = lines[#lines]:sub(1, column_end - selection)
-  print('ret = ' .. vim.inspect(ret))
-  return table.concat(lines, '\n')
+  -- While Visual mode is active, '< and '> still refer to the previous selection.
+  local anchor, cursor = fn.line('v'), fn.line('.')
+  return table.concat(fn.getline(math.min(anchor, cursor), math.max(anchor, cursor)), '\n')
 end
 
 M.term = {}
@@ -542,25 +528,15 @@ M.term.exec = function(cmd)
     return
   end
 
-  if os.getenv('TMUX') ~= nil then
-    -- \! = ! which means target (-t) last active tmux pane (!)
-    local f = { [[/usr/bin/tmux]], 'send', '-t', '!' }
-    for _, c in ipairs(M.table.string_to_table(cmd)) do
-      table.insert(f, c)
-    end
-    table.insert(f, 'Enter')
-    vim.system(f, { detach = true })
+  if vim.env.TMUX then
+    -- Send one literal string to the last active pane, including whitespace.
+    vim.system({ 'tmux', 'send-keys', '-t', '!', '-l', '--', cmd .. '\r' }, { detach = true })
     return
   end
 
   local ttok, tt = pcall(require, 'toggleterm')
   if ttok then
-    local trim_spaces = true
-    tt.send_lines_to_terminal(
-      'single_line',
-      trim_spaces,
-      { args = vim.v.count }
-    )
+    tt.exec(cmd, vim.v.count1)
     return
   end
 

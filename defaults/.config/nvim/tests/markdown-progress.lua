@@ -27,6 +27,7 @@ local path = projects.create(fn.tempname(), 'First')
 local first = api.nvim_get_current_buf()
 ai.send('one')
 assert(status():find('Codex 0:'))
+assert(#notices == 0, 'Unexpected notification on send')
 local spinner = status()
 assert(vim.wait(1200, function() return status() ~= spinner end))
 projects.create(fn.tempname(), 'Second')
@@ -56,6 +57,7 @@ if real then
   vim.opt.rtp:prepend(real)
   require('fidget').setup({})
 else
+  package.loaded.fidget = { notify = function(msg) messages[#messages + 1] = msg end }
   package.loaded['fidget.progress'] = { handle = { create = function(data)
     messages[1] = data.message
     return { report = function(_, msg) messages[1] = msg.message end }
@@ -76,6 +78,21 @@ local function shows(pattern)
   end), text)
 end
 
+-- By default even a long-running command stays out of the notification area.
+local quiet = { provider = 'codex', path = path, started = os.time() - 60 }
+local windows = #api.nvim_list_wins()
+progress.start(quiet)
+local quiet_output = progress.output(quiet, function() end)
+quiet_output(nil, '{"type":"item.started","item":{"type":"command_execution"}}\n')
+vim.wait(300)
+assert(status():find('Codex 0:'))
+assert(#messages == 0 and #api.nvim_list_wins() == windows)
+progress.stop(quiet, 'Reply ready')
+shows('Reply ready.*first%.md')
+assert(status() == idle)
+
+-- Live, per-command progress remains available as an opt-in.
+vim.g.ai_fidget = 'progress'
 local run = { provider = 'codex', path = path }
 vim.g.ai_statusline = false
 progress.start(run)

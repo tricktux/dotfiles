@@ -130,7 +130,7 @@ local function finish(run, result)
   if warning then warn(warning) end
 end
 
-local function launch(run, label)
+local function launch(run)
   run.started, run.stamp = os.time(), os.date('%Y-%m-%d %H:%M:%S')
   history.start(run)
   local cmd = providers.args(run.provider, run.session, run.dir, run.container)
@@ -148,7 +148,6 @@ local function launch(run, label)
     return finish(run, { code = -1, signal = 0 })
   end
   run.job = job
-  vim.notify(('Sent to %s in %s'):format(run.provider, label))
 end
 
 function M.send(selection)
@@ -165,7 +164,7 @@ function M.send(selection)
   vim.cmd('silent update')
   run.tick = api.nvim_buf_get_changedtick(run.buf)
   run.win, run.cursor = api.nvim_get_current_win(), api.nvim_win_get_cursor(0)
-  with_target(run, false, function(label) launch(run, label) end)
+  with_target(run, false, function() launch(run) end)
 end
 
 function M.visual()

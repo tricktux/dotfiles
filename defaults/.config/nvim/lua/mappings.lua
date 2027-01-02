@@ -94,12 +94,17 @@ local function tmux_move(direction)
   end
 end
 
-local function terminal_send_line()
-  local csel = utl.get_visual_selection()
-  if csel == '' or csel == nil then
-    return
+local function terminal_send_lines()
+  local text
+  if fn.mode() == 'n' then
+    text = fn.getline('.')
+  else
+    text = utl.get_visual_selection()
+    vim.cmd.normal({ vim.keycode('<Esc>'), bang = true })
   end
-  utl.term.exec(csel)
+  -- ge can hand control to a split without making a Vim jump.
+  if vim.bo.filetype == 'markdown' then vim.cmd("normal! m'") end
+  utl.term.exec(text)
 end
 
 -- Visual mode mappings
@@ -286,12 +291,8 @@ M.terminal = {}
 M.terminal.mappings = {
   ['<plug>terminal_toggle'] = { utl.term.toggle, 'terminal_toggle' },
   ['<plug>terminal_send_line'] = {
-    function()
-      -- ge can hand control to a split without making a Vim jump.
-      if vim.bo.filetype == 'markdown' and fn.mode() == 'n' then vim.cmd("normal! m'") end
-      utl.term.exec(vim.fn.getline('.'))
-    end,
-    'terminal_send_line',
+    terminal_send_lines,
+    'Send current or selected lines to terminal',
     { 'n', 'x' },
   },
 }

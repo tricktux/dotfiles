@@ -209,10 +209,32 @@ local exec = term.exec
 term.exec = function(line) assert(line == 'Reply here') end
 vim.cmd.clearjumps()
 keys('ge')
-term.exec = exec
 api.nvim_win_set_cursor(0, { 1, 0 })
 keys('<C-o>')
 assert(vim.deep_equal(api.nvim_win_get_cursor(0), { 5, 3 }))
+local block = { 'ignore', '  first  ', '', '\t  last  ', 'ignore' }
+api.nvim_buf_set_lines(0, 0, -1, false, block)
+local register = fn.getreg('"')
+local sent = {}
+term.exec = function(text) sent[#sent + 1] = text end
+local expected = table.concat(block, '\n', 2, 4)
+for i, case in ipairs({
+  { '2G3|v4G4|', expected },
+  { '4GV2G', expected },
+  { '2G3|<C-v>4G4|', expected },
+  { '4G4|v3|', block[4] },
+}) do
+  keys(case[1] .. 'ge')
+  assert(fn.mode() == 'n' and #sent == i)
+  assert(sent[i] == case[2], vim.inspect(sent))
+  assert(fn.getreg('"') == register and vim.deep_equal(fn.getline(1, '$'), block))
+end
+api.nvim_win_set_cursor(0, { 1, 0 })
+keys('<C-o>')
+assert(fn.line('.') == 4)
 vim.bo.filetype = 'text'
+keys('2GV4Gge')
+assert(#sent == 5 and sent[5] == expected)
+term.exec = exec
 assert(fn.maparg(' as', 'n') == '' and not vim.w['markdown_reading_' .. api.nvim_get_current_buf()])
 print('Markdown conversation checks passed')

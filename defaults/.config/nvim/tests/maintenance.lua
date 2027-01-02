@@ -53,10 +53,11 @@ local function tasks()
   vim.notify = notify
 end
 
-local function kitty()
+local function terminal_sends()
   local term = require('utils.utils').term
   local system, executable, window = vim.system, fn.executable, vim.env.KITTY_WINDOW_ID
   local line = "  echo\t'hello  world' C:\\temp\\notes  "
+  local block = line .. '\n\n\tsecond  '
   local sent
   vim.env.KITTY_WINDOW_ID = '7'
   fn.executable = function(name) return name == 'kitten' and 1 or 0 end
@@ -72,8 +73,22 @@ local function kitty()
     sent = opts.stdin
   end
   term.exec(line)
-  vim.system, fn.executable, vim.env.KITTY_WINDOW_ID = system, executable, window
   assert(sent == line .. '\r')
+  term.exec(block)
+  assert(sent == block .. '\r')
+
+  local tmux, toggle = vim.env.TMUX, package.loaded.toggleterm
+  vim.env.KITTY_WINDOW_ID, vim.env.TMUX = nil, 'mock'
+  vim.system = function(args) sent = args end
+  term.exec(block)
+  assert(vim.deep_equal(sent, { 'tmux', 'send-keys', '-t', '!', '-l', '--', block .. '\r' }))
+
+  vim.env.TMUX = nil
+  package.loaded.toggleterm = { exec = function(cmd) sent = cmd end }
+  term.exec(block)
+  assert(sent == block)
+  vim.env.TMUX, package.loaded.toggleterm = tmux, toggle
+  vim.system, fn.executable, vim.env.KITTY_WINDOW_ID = system, executable, window
 end
 
 local function snippets()
@@ -135,7 +150,7 @@ end
 sessions()
 tasks()
 options()
-kitty()
+terminal_sends()
 snippets()
 runner()
 print('Maintenance checks passed')

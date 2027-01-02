@@ -1,5 +1,4 @@
--- One status-line timer across all notes. Each prompt owns its own Fidget
--- handle, so finishing one turn never dismisses another (or an LSP message).
+-- Share one status-line timer. Only live progress needs a Fidget handle.
 local M = {}
 local jobs, timer = {}, nil
 local frames = { '⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏' }
@@ -68,10 +67,12 @@ local function refresh()
   for run, job in pairs(jobs) do
     count = count + 1
     if not oldest or job.start < oldest.start then oldest = job end
-    local text = message(run, now)
-    if job.handle and job.text ~= text then
-      job.text = text
-      pcall(job.handle.report, job.handle, { message = text })
+    if job.handle then
+      local text = message(run, now)
+      if job.text ~= text then
+        job.text = text
+        pcall(job.handle.report, job.handle, { message = text })
+      end
     end
   end
 
@@ -90,9 +91,10 @@ end
 function M.start(run)
   if jobs[run] then return refresh() end
   local now = os.time()
-  local job = { start = now, name = names[run.provider], text = message(run, now) }
+  local job = { start = now, name = names[run.provider] }
   jobs[run] = job
-  if vim.g.ai_fidget ~= false then
+  if vim.g.ai_fidget == 'progress' then
+    job.text = message(run, now)
     -- lazy.nvim can load Fidget here before the first LspAttach.
     local ok, handle = pcall(function()
       return require('fidget.progress').handle.create({
@@ -128,9 +130,21 @@ function M.stop(run, outcome)
     })
     if ok then return end
   end
+  if outcome ~= 'Reply ready' and outcome ~= 'Reply archived' and outcome ~= 'Reply saved' then
+    return
+  end
+  local note = vim.fn.fnamemodify(run.path, ':t')
+  if vim.g.ai_fidget ~= false then
+    local ok = pcall(function()
+      require('fidget').notify(('%s · %s · %s'):format(outcome, note, elapsed),
+        vim.log.levels.INFO, { annote = job.name, ttl = 4 })
+    end)
+    if ok then return end
+  end
+  -- The caller already warns about archived replies and missing session IDs.
   if outcome == 'Reply ready' then
-    vim.notify(('%s replied in %s (%s)'):format(run.provider,
-      vim.fn.fnamemodify(run.path, ':t'), elapsed), vim.log.levels.INFO, { title = 'AI reply ready' })
+    vim.notify(('%s replied in %s (%s)'):format(run.provider, note, elapsed),
+      vim.log.levels.INFO, { title = 'AI reply ready' })
   end
 end
 
