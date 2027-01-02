@@ -4,6 +4,7 @@ local history = require('plugin.ai.history')
 local providers = require('plugin.ai.providers')
 local projects = require('plugin.ai.projects')
 local podman = require('plugin.ai.podman')
+local progress = require('plugin.ai.progress')
 local M = {}
 local pending = {}
 local active = {}
@@ -28,19 +29,29 @@ local function with_target(ctx, choose, callback)
   if pending[ctx.path] then return warn('Already looking up this sandbox') end
   if not ctx.podman then return callback(ctx.cwd) end
   pending[ctx.path] = ctx
-  podman.resolve(ctx, choose, function(label, err)
+  if ctx.prompt then progress.start(ctx) end
+  local function resolved(label, err)
     if pending[ctx.path] ~= ctx then return end
     pending[ctx.path] = nil
-    if err then return warn(err) end
-    if not label then return end
+    if err or not label then
+      progress.stop(ctx, err and 'Workspace unavailable' or 'Cancelled')
+      if err then warn(err) end
+      return
+    end
     if not api.nvim_buf_is_loaded(ctx.buf) or api.nvim_buf_get_name(ctx.buf) ~= ctx.path
         or (ctx.tick and api.nvim_buf_get_changedtick(ctx.buf) ~= ctx.tick) then
+      progress.stop(ctx, 'Not sent')
       return warn('Note changed before Podman was ready. Nothing sent.')
     end
     podman.remember(ctx)
     local ok, failure = pcall(callback, label)
-    if not ok then warn(tostring(failure)) end
-  end)
+    if not ok then
+      progress.stop(ctx, 'Failed')
+      warn(tostring(failure))
+    end
+  end
+  local ok, err = pcall(podman.resolve, ctx, choose, resolved)
+  if not ok then resolved(nil, tostring(err)) end
 end
 
 function M.container()
@@ -69,8 +80,7 @@ local function draft(buf)
   return table.concat(lines, '\n', a, b)
 end
 
-local function finish(run, result)
-  active[run.path] = nil
+local function save(run, result)
   local file = fs.joinpath(run.dir, 'response.md')
   if run.container and not run.cancelled and result.code == 0 and not run.io_error then
     local ok, err = pcall(providers.capture, run.dir)
@@ -87,17 +97,17 @@ local function finish(run, result)
   history.finish(run, result, run.cancelled and 'cancelled' or ok and 'completed' or 'failed')
   if run.cancelled then
     local detail = run.container and ' Check the in-container process before retrying.' or ''
-    return warn('Cancelled.' .. detail .. ' Archive in ' .. run.dir)
+    return 'Cancelled', 'Cancelled.' .. detail .. ' Archive in ' .. run.dir
   end
   if not ok then
     local detail = run.io_error or history.read(fs.joinpath(run.dir, 'stderr.log')):sub(-500)
-    return warn(run.provider .. ' failed. See ' .. run.dir .. '\n' .. detail)
+    return 'Failed', run.provider .. ' failed. See ' .. run.dir .. '\n' .. detail
   end
   local buf = run.buf
   if not api.nvim_buf_is_loaded(buf) or api.nvim_buf_get_name(buf) ~= run.path
       or not vim.bo[buf].modifiable or vim.bo[buf].readonly
       or api.nvim_buf_get_changedtick(buf) ~= run.tick then
-    return warn('Note changed or closed. Use <leader>aI to insert. Reply preserved at ' .. file)
+    return 'Reply archived', 'Note changed or closed. Use <leader>aI to insert. Reply preserved at ' .. file
   end
   local follow = api.nvim_get_current_buf() == buf and api.nvim_get_mode().mode == 'n'
     and api.nvim_get_current_win() == run.win and vim.deep_equal(run.cursor, api.nvim_win_get_cursor(0))
@@ -108,8 +118,16 @@ local function finish(run, result)
     vim.cmd('normal! zvzz')
     if not vim.b.ai_manual_reading then require('plugin.markdown-reading').read(true) end
   end
-  if not run.session then return warn('Reply saved but no resume ID in ' .. run.dir) end
-  vim.notify(run.provider .. ' replied in ' .. fn.fnamemodify(run.path, ':t'))
+  if not run.session then return 'Reply saved', 'Reply saved but no resume ID in ' .. run.dir end
+  return 'Reply ready'
+end
+
+local function finish(run, result)
+  active[run.path] = nil
+  local ok, outcome, warning = pcall(save, run, result)
+  progress.stop(run, ok and outcome or 'Failed')
+  if not ok then return warn(tostring(outcome) .. '\nCheck ' .. run.dir) end
+  if warning then warn(warning) end
 end
 
 local function launch(run, label)
@@ -117,12 +135,13 @@ local function launch(run, label)
   history.start(run)
   local cmd = providers.args(run.provider, run.session, run.dir, run.container)
   local output = run.provider == 'codex' and 'events.jsonl' or 'response.md'
-  local opts = { cwd = run.cwd, stdin = run.prompt, stdout = history.stream(run, output),
+  local opts = { cwd = run.cwd, stdin = run.prompt,
+    stdout = progress.output(run, history.stream(run, output)),
     stderr = history.stream(run, 'stderr.log') }
   active[run.path] = run
+  progress.start(run)
   local success, job = pcall(vim.system, cmd, opts, vim.schedule_wrap(function(result)
-    local done, err = pcall(finish, run, result)
-    if not done then warn(tostring(err) .. '\nCheck ' .. run.dir) end
+    finish(run, result)
   end))
   if not success then
     run.io_error = tostring(job)
@@ -184,6 +203,7 @@ function M.cancel()
   local path = api.nvim_buf_get_name(0)
   if pending[path] then
     pending[path].cancelled = true
+    progress.stop(pending[path], 'Cancelled')
     pending[path] = nil
     return vim.notify('Cancelled sandbox lookup')
   end

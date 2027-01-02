@@ -194,6 +194,9 @@ function! options#Set() abort
   set statusline+=\ %{&ff}\                         " FileFormat (dos/unix..)
   set statusline+=\ %{StlGitBranch()}\                             " gitbranch
   set statusline+=\%=\    " section division
+  if has('nvim')
+    let &statusline .= "%{get(g:,'markdown_ai_progress','')}"
+  endif
   set statusline+=\ %{StlPomoTime()}\ 
   set statusline+=\ %{StlSession()}\ 
   set statusline+=\ \ row:%l/%L\        " Rownumber/total (%)

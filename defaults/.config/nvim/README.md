@@ -145,6 +145,20 @@ window, or use `:changes` to see the separate list used by `g;`.
 | `]Q` / `[Q` | Next or previous question. The existing `]p` and `[p` diff mappings stay available. |
 | `Space af` | Fold completed messages by turn. Use `za` on a turn or repeat `Space af` to restore ordinary folds. |
 
+While `Space as` is running, the global status line shows a spinner, provider
+and elapsed time, such as `⠹ Codex 0:12`. With multiple requests, `AI ×2 0:12`
+shows the count and the age of the oldest request. You can switch notes
+without losing sight of the timer.
+
+Fidget shows one progress message per note, alongside LSP progress. After
+30 seconds of silence it shows the time since the CLI last produced output.
+When the reply is saved, the message changes to **Reply ready** with the
+elapsed time. **Reply archived** means you can use `Space aI` to insert it.
+
+Set `vim.g.ai_statusline = false` to hide the spinner or `vim.g.ai_fidget = false`
+to disable floating progress for new requests. If Fidget is disabled or
+unavailable, Neovim announces completion through `vim.notify`.
+
 Keep the generated `<!-- ai:draft -->`, `<!-- ai:reply -->` and
 `<!-- ai:prompt -->` comments on their headings. The conversation commands
 use these boundaries, so an answer can have its own headings. Normal Markdown
@@ -229,6 +243,9 @@ A quiet CLI can still be working. Check the log before cancelling.
 Run `nvim --clean -l tests/markdown-ai.lua` for offline workflow tests.
 Optionally set `RENDER_MARKDOWN_PATH` to the installed plugin directory to
 exercise real rendering and conceal restoration in the same test.
+Run `nvim --clean -l tests/markdown-progress.lua` for progress and notification
+checks. Set `FIDGET_PATH` to your fidget.nvim directory to test the floating
+window with the installed plugin.
 
 ### Sharing Markdown as HTML
 
