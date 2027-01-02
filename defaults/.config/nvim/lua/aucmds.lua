@@ -200,6 +200,15 @@ M.setup = function()
   })
 
   id = api.nvim_create_augroup('Buf', { clear = true })
+  api.nvim_create_autocmd('BufEnter', {
+    group = id,
+    desc = 'Set the local directory to the Git root of the current file',
+    callback = function(event)
+      if event.buf == api.nvim_get_current_buf() and api.nvim_win_get_config(0).relative == '' then
+        require('utils.filesystem').cd_git_root(true)
+      end
+    end,
+  })
   vim.api.nvim_create_autocmd('BufEnter', {
     group = id,
     desc = 'Set winbar',

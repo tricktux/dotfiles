@@ -101,8 +101,10 @@ function! mappings#Set()
   inoremap <silent> <F5> <c-r>=strftime("%a %b %d %Y %H:%M")<cr>
   inoremap <silent> <F6> <c-r>=strftime("%V")<cr>
   inoremap <silent> <F7> <c-r>=strftime("%B")<cr>
-  " Auto indent pasted text
-  nnoremap p :normal! p=`]<cr>
+  " Neovim uses native p to preserve indentation, registers and counts.
+  if !has('nvim')
+    nnoremap p :normal! p=`]<cr>
+  endif
 
   " Best mapping in many years
   nnoremap : q:i

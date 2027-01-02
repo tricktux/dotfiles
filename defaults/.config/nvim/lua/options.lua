@@ -17,36 +17,31 @@ function M:unix()
     return
   end
 
-  -- Source: https://www.reddit.com/r/neovim/comments/1e9vllk/neovim_weird_issue_when_copypasting_using_osc_52/
-local function paste()
-  return {
-    vim.fn.split(vim.fn.getreg(''), '\n'),
-    vim.fn.getregtype(''),
+  local function paste()
+    local lines = vim.fn.getreg('', 1, true)
+    -- The provider takes a single type character and consumes the final
+    -- empty string for linewise and blockwise registers.
+    local kind = vim.fn.getregtype(''):sub(1, 1)
+    if kind == 'V' or kind == vim.keycode('<C-v>') then
+      lines[#lines + 1] = ''
+    end
+    return { lines, kind }
+  end
+
+  -- Only local Kitty reliably supports the OSC 52 read round-trip.
+  local is_ssh = vim.env.SSH_TTY or vim.env.SSH_CONNECTION
+  local use_osc52_paste = vim.env.KITTY_WINDOW_ID and not is_ssh
+  local osc52 = require('vim.ui.clipboard.osc52')
+  vim.g.clipboard = {
+    name = 'osc52',
+    copy = { ['+'] = osc52.copy('+'), ['*'] = osc52.copy('*') },
+    paste = {
+      ['+'] = use_osc52_paste and osc52.paste('+') or paste,
+      ['*'] = use_osc52_paste and osc52.paste('*') or paste,
+    },
   }
 end
 
-local is_ssh = os.getenv('SSH_TTY') ~= nil or os.getenv('SSH_CONNECTION') ~= nil
-local has_kitty_osc52 = os.getenv('KITTY_WINDOW_ID') ~= nil
-
--- Only trust the OSC52 *paste* round-trip when we're local (not over SSH),
--- since the terminal response often can't make it back through SSH/tmux.
-local use_osc52_paste = has_kitty_osc52 and not is_ssh
-
-local oscplus = require('vim.ui.clipboard.osc52').paste('+')
-local oscast = require('vim.ui.clipboard.osc52').paste('*')
-
-vim.g.clipboard = {
-  name = 'osc52',
-  copy = {
-    ['+'] = require('vim.ui.clipboard.osc52').copy('+'),
-    ['*'] = require('vim.ui.clipboard.osc52').copy('*'),
-  },
-  paste = {
-    ['+'] = use_osc52_paste and oscplus or paste,
-    ['*'] = use_osc52_paste and oscast or paste,
-  },
-}
-end
 function M:windows()
   if vim.fn.has('win32') <= 0 then
     return

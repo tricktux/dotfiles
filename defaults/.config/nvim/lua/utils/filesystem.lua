@@ -1,5 +1,37 @@
 local M = {}
 
+local has_bcd = vim.fn.exists(':bcd') == 2
+
+function M.cd_git_root(automatic)
+  local path = vim.api.nvim_buf_get_name(0)
+  if vim.bo.buftype ~= '' or path == '' or path:match('^%a[%w+.-]*://') then
+    return
+  end
+  -- Initialize once so even an explicit :bcd! survives buffer switches.
+  if automatic and has_bcd
+    and (vim.b.git_root_initialized or vim.fn.haslocaldir(-1, -1, 0) == 1) then
+    return
+  end
+  if vim.fn.isdirectory(path) == 1 then
+    return
+  end
+  local root = vim.fs.root(0, '.git')
+  if not root then
+    return
+  end
+  -- Avoid replacing the previous :lcd directory on every window switch.
+  if automatic and not has_bcd and vim.fn.haslocaldir() == 1
+    and vim.fs.normalize(vim.fn.getcwd()) == root then
+    return
+  end
+  local change_dir = has_bcd and vim.cmd.bcd or vim.cmd.lcd
+  change_dir({ args = { root }, magic = { file = false } })
+  if has_bcd then
+    vim.b.git_root_initialized = true
+  end
+  return true
+end
+
 -- Check the loaded text, including unsaved files, without reading it into Lua.
 function M.is_large_buffer(buf)
   local size = vim.api.nvim_buf_get_offset(buf, vim.api.nvim_buf_line_count(buf))

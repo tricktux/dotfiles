@@ -34,8 +34,9 @@ NVIM_APPNAME=tricktux/dotfiles/defaults/.config/nvim nvim
 
 ## Neovim maintenance
 
-Run `nvim --clean -l tests/maintenance.lua` from this directory for the core
-regression checks. The tests use temporary files and do not install plugins.
+Run `nvim --clean -l tests/maintenance.lua` for the core regression checks and
+`nvim --clean -l tests/editing.lua` for paste and directory checks. Run both
+from this directory. The tests use temporary files and do not install plugins.
 
 - After plugin installation, run `:TSInstallDefaults` to install the configured
   parser set. Use `:TSUpdate` to update installed parsers. `<leader>tt` toggles
@@ -54,12 +55,25 @@ regression checks. The tests use temporary files and do not install plugins.
   with `:lua vim.log.set_level(require('utils.utils').log, vim.log.levels.TRACE)`.
   Builds without that API still show regular notifications.
 
-### Buffer directories (Neovim 0.13+)
+### Pasting in Neovim
 
-The leader is Space. Use `Space cd` followed by `Ctrl-P` to search the current
-file's folder, or `Space cr` followed by `Space jG` to grep its Git repository.
-Switching buffers restores each buffer's directory. A newly opened file uses
-the underlying window, tab or global directory until you set its own.
+`p` and `Alt-V` preserve the copied indentation. In Visual mode both keep the
+source register for repeated replacements. `Alt-V` also works in Insert mode.
+On Unix, local Kitty can read the system clipboard through OSC 52. Over SSH
+or outside Kitty, the fallback uses Neovim's unnamed register. Use the
+terminal's paste shortcut for text copied outside Neovim in those sessions.
+
+### Git directories in Neovim
+
+Opening a file in a Git repository automatically selects its nearest Git
+root. Files outside Git and special buffers leave the directory alone.
+Neovim 0.13+ uses a buffer-local directory. Manual changes, including clearing
+the override, survive buffer switches. Neovim 0.12 uses the window-local
+directory, which follows the Git file you enter in that window.
+
+The leader is Space. Use `Space cd` followed by `Ctrl-P` to search the file's
+folder, then `Space cr` to return to the Git root. The full set of buffer
+directory mappings is available on Neovim 0.13+.
 
 | Normal mode | Action |
 | --- | --- |

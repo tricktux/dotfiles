@@ -369,12 +369,12 @@ local function misc_mappings()
   opts = { silent = true, desc = 'yank_line_end' }
   vks('v', '<s-y>', 'y$', opts)
 
-  -- For the love of god, do not overwrite register when pasting over visual
-  -- text. The `xnoremap` mapping does not work in neovim, but it does in vim.
-  -- Keep both
-  vks('x', 'p', function()
-    return 'pgv"' .. vim.v.register .. 'y'
-  end, { remap = false, expr = true })
+  -- Visual P keeps the source register intact for repeated replacements.
+  vks('x', 'p', 'P')
+  local clipboard = utl.has_win and '*' or '+'
+  vks('n', '<a-v>', '"' .. clipboard .. 'pzz')
+  vks('x', '<a-v>', '"' .. clipboard .. 'Pzz')
+  vks('i', '<a-v>', '<C-r><C-o>' .. clipboard)
 
   -- vks({ "n", "x", "o" }, "t", "%")
 
@@ -396,10 +396,8 @@ local function misc_mappings()
   vks({ 'n', 'x' }, '<s-x>', '<c-x>')
 end
 
-local has_bcd = fn.exists(':bcd') == 2
-
 local function directory_mappings()
-  if not has_bcd then
+  if fn.exists(':bcd') ~= 2 then
     return -- Keep the shared Vim mappings and window-local Git root.
   end
 
@@ -452,13 +450,9 @@ M.plug.mappings = {
   ['<leader>cr'] = { '<plug>cd_root', 'Change to Git root' },
   ['<plug>cd_root'] = {
     function()
-      local g = vim.fs.root(0, '.git')
-      if g == nil then
-        return
+      if require('utils.filesystem').cd_git_root() then
+        vim.cmd.pwd()
       end
-      local change_dir = has_bcd and vim.cmd.bcd or vim.cmd.lcd
-      change_dir({ args = { g }, magic = { file = false } })
-      vim.cmd.pwd()
     end,
     'cd_git_root',
   },
@@ -493,8 +487,6 @@ M.builtin_terminal.mappings = {
 }
 
 local function windows_os_mappings()
-  vks({ 'x', 'n' }, '<a-v>', [=["*p=`]zz]=])
-  vks('i', '<a-v>', [=[<c-r>*]=])
   vim.cmd([[silent! vunmap <c-x>]])
 
   M.builtin_terminal.mappings['<c-a>'] = { '<home>' }
@@ -540,10 +532,6 @@ local function windows_os_mappings()
   }
 end
 
-local function unix_os_mappings()
-  vks({ 'x', 'n' }, '<a-v>', [=["+p=`]zz]=])
-end
-
 function M:setup()
   vim.keymap.set('n', '<leader>an', function() require('plugin.ai.projects').new() end,
     { desc = 'New project conversation' })
@@ -555,8 +543,6 @@ function M:setup()
   self:keymaps_sets(self.plug)
   if utl.has_win then
     windows_os_mappings()
-  else
-    unix_os_mappings()
   end
   misc_mappings()
   directory_mappings()
